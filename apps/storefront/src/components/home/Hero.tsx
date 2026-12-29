@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { products, formatPrice } from '@/data/products';
+import { formatPrice } from '@/data/products';
 
 const featuredHeroLook = {
   label: 'Cream',
@@ -20,12 +20,6 @@ export default function Hero() {
         <div className="hero-grid">
           {/* Left Editorial Copy */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '580px' }}>
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-              <span className="section-eyebrow" style={{ marginBottom: 0 }}>
-                THE SIGNATURE COLLECTION · {products.length} COLOURS · {formatPrice(28000)}
-              </span>
-            </motion.div>
-
             <motion.h1
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
