@@ -1,50 +1,19 @@
 'use client';
 
-import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { products, formatPrice } from '@/data/products';
 
-const heroLooks = [
-  {
-    id: 'cream',
-    label: 'Cream',
-    subtitle: 'Architectural Lagos',
-    colorCode: '#F3ECE1',
-    image: '/images/lifestyle/white-architecture.jpg',
-    slug: 'half-collar-shirt-cream',
-  },
-  {
-    id: 'black',
-    label: 'Black',
-    subtitle: 'Studio Essential',
-    colorCode: '#101114',
-    image: '/images/lifestyle/black-office.jpg',
-    slug: 'half-collar-shirt-black',
-  },
-  {
-    id: 'navy',
-    label: 'Navy',
-    subtitle: 'The Classic',
-    colorCode: '#0B1F5E',
-    image: '/images/lifestyle/navy-model.jpg',
-    slug: 'half-collar-shirt-navy',
-  },
-  {
-    id: 'terracotta',
-    label: 'Terracotta',
-    subtitle: 'Golden Hour',
-    colorCode: '#C67B5C',
-    image: '/images/lifestyle/terracotta-model.jpg',
-    slug: 'half-collar-shirt-terracotta',
-  },
-];
+const featuredHeroLook = {
+  label: 'Cream',
+  subtitle: 'Architectural Lagos',
+  colorCode: '#F3ECE1',
+  image: '/images/lifestyle/white-architecture.jpg',
+  slug: 'half-collar-shirt-cream',
+};
 
 export default function Hero() {
-  const [activeLookIndex, setActiveLookIndex] = useState(0);
-  const activeLook = heroLooks[activeLookIndex];
-
   return (
     <section style={{ padding: 'clamp(1.75rem, 4vw, 3.25rem) 0 clamp(2.5rem, 5vw, 4rem)', borderBottom: '1px solid var(--border)' }}>
       <div className="container">
@@ -89,63 +58,9 @@ export default function Hero() {
                 EXPLORE COLOURS
               </Link>
             </motion.div>
-
-            {/* Interactive Colour Quick-Jump Bar */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.4, duration: 0.5 }}
-              style={{ paddingTop: '1rem', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
-                  Preview Campaign Look
-                </span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  Lagos 1–2 days · Free delivery over ₦50,000
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                {heroLooks.map((look, index) => {
-                  const active = index === activeLookIndex;
-                  return (
-                    <button
-                      key={look.id}
-                      type="button"
-                      onClick={() => setActiveLookIndex(index)}
-                      aria-pressed={active}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.45rem',
-                        padding: '0.4rem 0.75rem',
-                        border: active ? '1px solid var(--text-primary)' : '1px solid var(--border-strong)',
-                        backgroundColor: active ? 'var(--bg-elevated)' : 'transparent',
-                        color: 'var(--text-primary)',
-                        fontSize: '0.75rem',
-                        fontWeight: active ? 600 : 400,
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease',
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: '12px',
-                          height: '12px',
-                          borderRadius: '50%',
-                          backgroundColor: look.colorCode,
-                          border: '1px solid var(--border-strong)',
-                        }}
-                      />
-                      {look.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </motion.div>
           </div>
 
-          {/* Right Interactive Editorial Frame */}
+          {/* Right Editorial Frame */}
           <div style={{ position: 'relative' }}>
             <div
               style={{
@@ -157,29 +72,25 @@ export default function Hero() {
                 overflow: 'hidden',
               }}
             >
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeLook.id}
-                  initial={{ opacity: 0.25, scale: 1.03 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0.25 }}
-                  transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                  style={{ position: 'absolute', inset: 0 }}
-                >
-                  <Image
-                    src={activeLook.image}
-                    alt={`Model wearing Tomis Half-Collar Shirt in ${activeLook.label}`}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 48vw"
-                    style={{ objectFit: 'cover', objectPosition: 'center 20%' }}
-                  />
-                </motion.div>
-              </AnimatePresence>
+              <motion.div
+                initial={{ opacity: 0.25, scale: 1.03 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                style={{ position: 'absolute', inset: 0 }}
+              >
+                <Image
+                  src={featuredHeroLook.image}
+                  alt={`Model wearing Tomis Half-Collar Shirt in ${featuredHeroLook.label}`}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 48vw"
+                  style={{ objectFit: 'cover', objectPosition: 'center 20%' }}
+                />
+              </motion.div>
 
               {/* Floating Shop-This-Look Card */}
               <Link
-                href={`/products/${activeLook.slug}`}
+                href={`/products/${featuredHeroLook.slug}`}
                 style={{
                   position: 'absolute',
                   left: '1rem',
@@ -204,17 +115,17 @@ export default function Hero() {
                       width: '16px',
                       height: '16px',
                       borderRadius: '50%',
-                      backgroundColor: activeLook.colorCode,
+                      backgroundColor: featuredHeroLook.colorCode,
                       border: '1px solid var(--border-strong)',
                       flexShrink: 0,
                     }}
                   />
                   <div>
                     <p style={{ fontSize: '0.84rem', fontWeight: 600, lineHeight: 1.2 }}>
-                      Half-Collar Shirt — {activeLook.label}
+                      Half-Collar Shirt — {featuredHeroLook.label}
                     </p>
                     <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                      {activeLook.subtitle} · {formatPrice(28000)}
+                      {featuredHeroLook.subtitle} · {formatPrice(28000)}
                     </p>
                   </div>
                 </div>
