@@ -7,6 +7,7 @@ import { useCart, SavedOrder } from '@/hooks/useCart';
 import { formatPrice } from '@/data/products';
 
 interface VerificationResult {
+  provider: 'flutterwave' | 'paystack';
   status: string;
   reference: string;
   orderNumber?: string;
@@ -18,24 +19,50 @@ interface VerificationResult {
 
 function CheckoutVerifyContent() {
   const searchParams = useSearchParams();
-  const reference = searchParams.get('reference') || searchParams.get('trxref');
+  const providerParam = searchParams.get('provider');
+  const flwStatus = searchParams.get('status');
+  const transactionId = searchParams.get('transaction_id');
+  const txRef = searchParams.get('tx_ref');
+  const paystackRef = searchParams.get('reference') || searchParams.get('trxref');
+
+  const isFlutterwave = providerParam === 'flutterwave' || Boolean(transactionId) || Boolean(txRef);
+  const reference = isFlutterwave ? (txRef || transactionId) : paystackRef;
+  const isCancelled = flwStatus === 'cancelled';
+
   const { clearCart, saveOrder } = useCart();
 
-  const [state, setState] = useState<'loading' | 'success' | 'error'>(reference ? 'loading' : 'error');
+  const [state, setState] = useState<'loading' | 'success' | 'error'>(
+    isCancelled || !reference ? 'error' : 'loading'
+  );
   const [result, setResult] = useState<VerificationResult | null>(null);
-  const [error, setError] = useState(reference ? '' : 'No payment reference was provided.');
+  const [error, setError] = useState(
+    isCancelled
+      ? 'Payment was cancelled before completion. Your items are still in your bag.'
+      : !reference
+        ? 'No payment reference was provided.'
+        : ''
+  );
 
   useEffect(() => {
-    if (!reference) return;
+    if (isCancelled || !reference) return;
 
     let cancelled = false;
-    fetch(`/api/paystack/verify?reference=${encodeURIComponent(reference)}`)
+    const verifyEndpoint = isFlutterwave
+      ? transactionId
+        ? `/api/flutterwave/verify?transaction_id=${encodeURIComponent(transactionId)}`
+        : `/api/flutterwave/verify?tx_ref=${encodeURIComponent(reference)}`
+      : `/api/paystack/verify?reference=${encodeURIComponent(reference)}`;
+
+    fetch(verifyEndpoint)
       .then(async response => {
         const payload = await response.json();
         if (!response.ok || payload.data?.status !== 'success') {
           throw new Error(payload.error || 'Payment could not be verified.');
         }
-        return payload.data as VerificationResult;
+        return {
+          ...payload.data,
+          provider: isFlutterwave ? 'flutterwave' : 'paystack',
+        } as VerificationResult;
       })
       .then(data => {
         if (cancelled) return;
@@ -43,7 +70,6 @@ function CheckoutVerifyContent() {
         setState('success');
         clearCart();
 
-        // Persist the paid order snapshot into Account Order History
         try {
           const pendingRaw = window.sessionStorage.getItem('tomis-pending-order');
           if (pendingRaw) {
@@ -69,19 +95,21 @@ function CheckoutVerifyContent() {
     return () => {
       cancelled = true;
     };
-  }, [clearCart, saveOrder, reference]);
+  }, [clearCart, saveOrder, reference, isFlutterwave, transactionId, isCancelled]);
+
+  const providerLabel = isFlutterwave ? 'Flutterwave' : 'Paystack';
 
   return (
     <section style={{ padding: 'clamp(4rem, 10vw, 7rem) 0' }}>
       <div className="container" style={{ maxWidth: '620px', textAlign: 'center' }}>
         {state === 'loading' && (
           <div style={{ padding: '3rem 1.5rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg-card)' }}>
-            <span className="section-eyebrow">Paystack Verification</span>
+            <span className="section-eyebrow">{providerLabel} Verification</span>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', marginBottom: '0.75rem' }}>
               Verifying Your Payment…
             </h1>
             <p aria-live="polite" style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-              Please keep this window open while we confirm your transaction with Paystack.
+              Please keep this window open while we confirm your transaction with {providerLabel}.
             </p>
           </div>
         )}
@@ -90,7 +118,7 @@ function CheckoutVerifyContent() {
           <div style={{ padding: '3rem 1.5rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)' }}>
             <span className="section-eyebrow" style={{ color: 'var(--color-error)' }}>Payment Attention</span>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2.25rem', marginBottom: '0.75rem' }}>
-              Payment Needs Attention
+              {isCancelled ? 'Payment Cancelled' : 'Payment Needs Attention'}
             </h1>
             <p role="alert" style={{ color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.75rem' }}>
               {error}
@@ -99,7 +127,7 @@ function CheckoutVerifyContent() {
               If funds were deducted, please email <strong>hello@tomis.ng</strong> with your reference{reference ? ` (${reference})` : ''}.
             </p>
             <div style={{ display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Link href="/checkout" className="btn-accent">TRY CHECKOUT AGAIN</Link>
+              <Link href="/checkout" className="btn-accent">RETURN TO CHECKOUT</Link>
               <Link href="/support" className="btn-secondary">CONTACT SUPPORT</Link>
             </div>
           </div>
@@ -129,7 +157,7 @@ function CheckoutVerifyContent() {
               Thank You for Your Order
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem', marginBottom: '2rem' }}>
-              Your Paystack payment has been verified and your Tomis order is now being prepared in Lagos.
+              Your {result.provider === 'flutterwave' ? 'Flutterwave' : 'Paystack'} payment has been verified and your Tomis order is now being prepared in Lagos.
             </p>
 
             <div style={{ padding: '1.25rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg)', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '0.7rem', marginBottom: '2rem' }}>
@@ -140,7 +168,11 @@ function CheckoutVerifyContent() {
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Paystack Reference</span>
+                <span style={{ color: 'var(--text-secondary)' }}>Payment Gateway</span>
+                <span style={{ textTransform: 'capitalize' }}>{result.provider}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Reference</span>
                 <span style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}>{result.reference}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', fontWeight: 700, paddingTop: '0.5rem', borderTop: '1px solid var(--border)' }}>

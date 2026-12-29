@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCart } from '@/hooks/useCart';
 import { products, formatPrice } from '@/data/products';
 import { useToast } from '@/components/ui/Toast';
+import { createClient } from '@/lib/supabase/client';
 
 type AccountTab = 'wishlist' | 'orders' | 'profile';
 
@@ -14,6 +15,7 @@ interface MemberProfile {
   email: string;
   preferredSize: string;
   city: string;
+  authProvider?: 'supabase' | 'local';
 }
 
 const inputStyle: React.CSSProperties = {
@@ -26,6 +28,12 @@ const inputStyle: React.CSSProperties = {
   outline: 'none',
 };
 
+const isSupabaseConfigured = Boolean(
+  process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('placeholder') &&
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+);
+
 export default function AccountPage() {
   const { wishlistIds, toggleWishlist, addItem, savedOrders } = useCart();
   const { toast } = useToast();
@@ -33,6 +41,8 @@ export default function AccountPage() {
   const [activeTab, setActiveTab] = useState<AccountTab>('wishlist');
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
@@ -40,6 +50,8 @@ export default function AccountPage() {
   const [city, setCity] = useState('Lagos');
 
   useEffect(() => {
+    let active = true;
+
     try {
       const saved = window.localStorage.getItem('tomis-member');
       if (saved) {
@@ -52,36 +64,150 @@ export default function AccountPage() {
     } catch {
       window.localStorage.removeItem('tomis-member');
     }
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          if (!active || !data?.user) return;
+          const user = data.user;
+          const meta = (user.user_metadata || {}) as Record<string, string>;
+          const hydrated: MemberProfile = {
+            name: meta.full_name || user.email?.split('@')[0] || 'Tomis Member',
+            email: user.email || '',
+            preferredSize: meta.preferred_size || 'M',
+            city: meta.city || 'Lagos',
+            authProvider: 'supabase',
+          };
+          setProfile(hydrated);
+          setPreferredSize(hydrated.preferredSize);
+          setCity(hydrated.city);
+          window.localStorage.setItem('tomis-member', JSON.stringify(hydrated));
+        })
+        .catch(() => {
+          // keep local state if offline
+        });
+    }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const wishlistedProducts = products.filter(p => wishlistIds.includes(p.id));
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!emailInput.trim()) return;
-    const displayName = isSignUp && nameInput.trim() ? nameInput.trim() : emailInput.split('@')[0];
-    const nextProfile: MemberProfile = {
-      name: displayName,
-      email: emailInput.trim(),
-      preferredSize,
-      city,
-    };
-    setProfile(nextProfile);
-    window.localStorage.setItem('tomis-member', JSON.stringify(nextProfile));
-    setPasswordInput('');
-    toast(isSignUp ? `Welcome to Tomis, ${displayName}!` : `Signed in as ${displayName}`, 'success');
+    if (!emailInput.trim() || isSubmitting) return;
+    setAuthError(null);
+    setIsSubmitting(true);
+
+    try {
+      const email = emailInput.trim();
+      const displayName = isSignUp && nameInput.trim() ? nameInput.trim() : email.split('@')[0];
+
+      if (isSupabaseConfigured) {
+        const supabase = createClient();
+        if (isSignUp) {
+          const { data, error } = await supabase.auth.signUp({
+            email,
+            password: passwordInput,
+            options: {
+              data: { full_name: displayName, preferred_size: preferredSize, city },
+            },
+          });
+          if (error) throw error;
+          const nextProfile: MemberProfile = {
+            name: displayName,
+            email,
+            preferredSize,
+            city,
+            authProvider: 'supabase',
+          };
+          setProfile(nextProfile);
+          window.localStorage.setItem('tomis-member', JSON.stringify(nextProfile));
+          setPasswordInput('');
+          toast(
+            data.session
+              ? `Welcome to Tomis, ${displayName}!`
+              : 'Account created! Check your email to confirm your address.',
+            'success'
+          );
+          return;
+        } else {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password: passwordInput,
+          });
+          if (error) throw error;
+          const meta = (data.user?.user_metadata || {}) as Record<string, string>;
+          const nextProfile: MemberProfile = {
+            name: meta.full_name || displayName,
+            email,
+            preferredSize: meta.preferred_size || preferredSize,
+            city: meta.city || city,
+            authProvider: 'supabase',
+          };
+          setProfile(nextProfile);
+          setPreferredSize(nextProfile.preferredSize);
+          setCity(nextProfile.city);
+          window.localStorage.setItem('tomis-member', JSON.stringify(nextProfile));
+          setPasswordInput('');
+          toast(`Signed in as ${nextProfile.name}`, 'success');
+          return;
+        }
+      }
+
+      // Local fallback when Supabase keys are not present in environment
+      const nextProfile: MemberProfile = {
+        name: displayName,
+        email,
+        preferredSize,
+        city,
+        authProvider: 'local',
+      };
+      setProfile(nextProfile);
+      window.localStorage.setItem('tomis-member', JSON.stringify(nextProfile));
+      setPasswordInput('');
+      toast(isSignUp ? `Welcome to Tomis, ${displayName}!` : `Signed in as ${displayName}`, 'success');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Authentication failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleSavePreferences = (e: React.FormEvent) => {
+  const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) return;
     const updated = { ...profile, preferredSize, city };
     setProfile(updated);
     window.localStorage.setItem('tomis-member', JSON.stringify(updated));
+
+    if (isSupabaseConfigured && profile.authProvider === 'supabase') {
+      try {
+        const supabase = createClient();
+        await supabase.auth.updateUser({
+          data: { full_name: profile.name, preferred_size: preferredSize, city },
+        });
+      } catch {
+        // local copy already saved
+      }
+    }
+
     toast('Fit and delivery preferences saved', 'success');
   };
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    if (isSupabaseConfigured) {
+      try {
+        const supabase = createClient();
+        await supabase.auth.signOut();
+      } catch {
+        // continue signing out locally
+      }
+    }
     setProfile(null);
     window.localStorage.removeItem('tomis-member');
     toast('Signed out of your Tomis account', 'info');
@@ -90,7 +216,6 @@ export default function AccountPage() {
   return (
     <section style={{ padding: 'clamp(2.25rem, 5vw, 4rem) 0 5rem' }}>
       <div className="container" style={{ maxWidth: '1040px' }}>
-        {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--border)' }}>
           <div>
             <span className="section-eyebrow">Tomis Member Hub</span>
@@ -108,7 +233,6 @@ export default function AccountPage() {
           )}
         </div>
 
-        {/* Navigation Tabs */}
         <div role="tablist" aria-label="Account sections" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '2.25rem' }}>
           {[
             { id: 'wishlist' as AccountTab, label: `Wishlist (${wishlistedProducts.length})` },
@@ -141,7 +265,6 @@ export default function AccountPage() {
           })}
         </div>
 
-        {/* Tab 1: Wishlist */}
         {activeTab === 'wishlist' && (
           <div>
             {wishlistedProducts.length === 0 ? (
@@ -208,7 +331,6 @@ export default function AccountPage() {
           </div>
         )}
 
-        {/* Tab 2: Orders */}
         {activeTab === 'orders' && (
           <div>
             {savedOrders.length === 0 ? (
@@ -260,7 +382,6 @@ export default function AccountPage() {
           </div>
         )}
 
-        {/* Tab 3: Profile / Sign In */}
         {activeTab === 'profile' && (
           <div style={{ maxWidth: '480px', padding: 'clamp(1.5rem, 4vw, 2.25rem)', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)' }}>
             {profile ? (
@@ -326,15 +447,21 @@ export default function AccountPage() {
                   <input id="member-password" type="password" required minLength={6} autoComplete={isSignUp ? 'new-password' : 'current-password'} value={passwordInput} onChange={e => setPasswordInput(e.target.value)} placeholder="••••••••" style={inputStyle} />
                 </div>
 
-                <button type="submit" className="btn-accent" style={{ width: '100%' }}>
-                  {isSignUp ? 'CREATE ACCOUNT →' : 'SIGN IN →'}
+                {authError && (
+                  <p role="alert" style={{ color: 'var(--color-error)', fontSize: '0.82rem', fontWeight: 500 }}>
+                    {authError}
+                  </p>
+                )}
+
+                <button type="submit" disabled={isSubmitting} className="btn-accent" style={{ width: '100%' }}>
+                  {isSubmitting ? 'PLEASE WAIT…' : isSignUp ? 'CREATE ACCOUNT →' : 'SIGN IN →'}
                 </button>
 
                 <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-secondary)', paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
                   {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
                   <button
                     type="button"
-                    onClick={() => setIsSignUp(prev => !prev)}
+                    onClick={() => { setIsSignUp(prev => !prev); setAuthError(null); }}
                     style={{ background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}
                   >
                     {isSignUp ? 'Sign in' : 'Join Tomis'}

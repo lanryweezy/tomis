@@ -195,7 +195,7 @@ export default function TomisFooter() {
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.72rem', color: 'var(--obsidian-muted)', letterSpacing: '0.08em' }}>
-              PAYSTACK · VISA · MASTERCARD · BANK TRANSFER
+              FLUTTERWAVE · PAYSTACK · VISA · MASTERCARD · BANK TRANSFER
             </span>
             <div style={{ display: 'flex', gap: '1.1rem' }}>
               {legalLinks.map(item => (

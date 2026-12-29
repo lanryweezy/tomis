@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,7 +10,7 @@ import { nigerianStates } from '@/data/constants';
 import { useToast } from '@/components/ui/Toast';
 
 type Step = 'address' | 'delivery' | 'payment' | 'confirmation';
-type PaymentMethod = 'paystack' | 'bank-transfer' | 'pay-on-delivery';
+type PaymentMethod = 'flutterwave' | 'paystack' | 'pay-on-delivery';
 
 interface Address {
   firstName: string;
@@ -76,7 +76,11 @@ export default function CheckoutPage() {
     country: 'Nigeria',
   });
   const [selectedDelivery, setSelectedDelivery] = useState('lagos-standard');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('paystack');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('flutterwave');
+  const [gatewayStatus, setGatewayStatus] = useState<{ flutterwave: boolean; paystack: boolean }>({
+    flutterwave: true,
+    paystack: true,
+  });
   const [promoCode, setPromoCode] = useState('');
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
@@ -90,6 +94,28 @@ export default function CheckoutPage() {
     items: CartItem[];
     email: string;
   } | null>(null);
+
+  // Detect configured live gateways so shoppers default to an active provider
+  useEffect(() => {
+    let active = true;
+    fetch('/api/payments/config')
+      .then(res => (res.ok ? res.json() : null))
+      .then(cfg => {
+        if (!active || !cfg) return;
+        setGatewayStatus({ flutterwave: Boolean(cfg.flutterwave), paystack: Boolean(cfg.paystack) });
+        if (cfg.flutterwave) {
+          setPaymentMethod('flutterwave');
+        } else if (cfg.paystack) {
+          setPaymentMethod('paystack');
+        }
+      })
+      .catch(() => {
+        // keep default flutterwave
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const { freeShipping, actualShipping, promoDiscount, total } = useMemo(() => {
     const selectedOption = deliveryOptions.find(d => d.id === selectedDelivery);
@@ -131,7 +157,7 @@ export default function CheckoutPage() {
     try {
       const deliveryMeta = deliveryOptions.find(d => d.id === selectedDelivery) || deliveryOptions[0];
 
-      // 1. Create the order (persists to Supabase/Postgres when DATABASE_URL/POSTGRES_URL is connected)
+      // 1. Create order in Supabase Postgres (when configured) + authoritative catalog total
       const orderRes = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -171,8 +197,49 @@ export default function CheckoutPage() {
         shippingState: address.state,
       };
 
-      // 2. For Paystack Card / Bank Transfer, initialize real Paystack checkout and redirect
-      if (paymentMethod === 'paystack' || paymentMethod === 'bank-transfer') {
+      // 2. Flutterwave V3 Checkout
+      if (paymentMethod === 'flutterwave') {
+        const flwRes = await fetch('/api/flutterwave/initialize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: address.email,
+            phone: address.phone,
+            name: `${address.firstName} ${address.lastName}`,
+            items: cartItems.map(item => ({ variantId: item.variantId, size: item.size, quantity: item.quantity })),
+            deliveryOption: selectedDelivery,
+            promoCode: appliedPromo || undefined,
+            redirect_url: `${window.location.origin}/checkout/verify?provider=flutterwave`,
+            metadata: {
+              orderId: orderData.orderId,
+              orderNumber: orderData.orderNumber,
+              customerName: `${address.firstName} ${address.lastName}`,
+              phone: address.phone,
+              shippingCity: address.city,
+              shippingState: address.state,
+            },
+          }),
+        });
+
+        const flwData = await flwRes.json();
+        if (!flwRes.ok || !flwData.data?.authorization_url) {
+          throw new Error(
+            flwData.error || 'Could not start Flutterwave checkout. Please try again or pick another payment method.'
+          );
+        }
+
+        try {
+          window.sessionStorage.setItem('tomis-pending-order', JSON.stringify(pendingOrderRecord));
+        } catch {
+          // ignore storage errors
+        }
+
+        window.location.href = flwData.data.authorization_url;
+        return;
+      }
+
+      // 3. Paystack Checkout (kept fully intact)
+      if (paymentMethod === 'paystack') {
         const paystackRes = await fetch('/api/paystack/initialize', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -182,7 +249,7 @@ export default function CheckoutPage() {
             deliveryOption: selectedDelivery,
             promoCode: appliedPromo || undefined,
             paymentMethod,
-            callback_url: `${window.location.origin}/checkout/verify`,
+            callback_url: `${window.location.origin}/checkout/verify?provider=paystack`,
             metadata: {
               orderId: orderData.orderId,
               orderNumber: orderData.orderNumber,
@@ -197,11 +264,10 @@ export default function CheckoutPage() {
         const paystackData = await paystackRes.json();
         if (!paystackRes.ok || !paystackData.data?.authorization_url) {
           throw new Error(
-            paystackData.error || 'Could not start Paystack checkout. Please try again or choose Pay on Delivery.'
+            paystackData.error || 'Could not start Paystack checkout. Please try Flutterwave or Pay on Delivery.'
           );
         }
 
-        // Save pending snapshot so /checkout/verify records the order in Account once Paystack returns
         try {
           window.sessionStorage.setItem('tomis-pending-order', JSON.stringify(pendingOrderRecord));
         } catch {
@@ -212,7 +278,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      // 3. Pay on Delivery (Lagos): confirm immediately without online redirect
+      // 4. Pay on Delivery (Lagos)
       saveOrder(pendingOrderRecord);
       setConfirmedReceipt({
         orderNumber: orderData.orderNumber,
@@ -238,6 +304,17 @@ export default function CheckoutPage() {
     { id: 'delivery', label: 'Delivery', number: 2 },
     { id: 'payment', label: 'Payment', number: 3 },
   ];
+
+  const submitLabel = (() => {
+    if (isProcessing) {
+      if (paymentMethod === 'flutterwave') return 'REDIRECTING TO FLUTTERWAVE…';
+      if (paymentMethod === 'paystack') return 'REDIRECTING TO PAYSTACK…';
+      return 'CONFIRMING ORDER…';
+    }
+    if (paymentMethod === 'flutterwave') return `PAY WITH FLUTTERWAVE · ${formatPrice(total)} →`;
+    if (paymentMethod === 'paystack') return `PAY WITH PAYSTACK · ${formatPrice(total)} →`;
+    return `CONFIRM ORDER · ${formatPrice(total)} →`;
+  })();
 
   if (cartItems.length === 0 && step !== 'confirmation') {
     return (
@@ -541,9 +618,23 @@ export default function CheckoutPage() {
                     <div role="radiogroup" aria-label="Payment method" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                       <span style={labelStyle}>Payment Method</span>
                       {[
-                        { id: 'paystack' as PaymentMethod, title: 'Card, USSD & Bank Transfer (Paystack)', desc: 'Redirect securely to Paystack to pay with Visa, Mastercard, Verve, or transfer' },
-                        { id: 'bank-transfer' as PaymentMethod, title: 'Instant Bank Transfer (Paystack)', desc: 'Direct NGN bank transfer verified automatically via Paystack' },
-                        { id: 'pay-on-delivery' as PaymentMethod, title: 'Pay on Delivery (Lagos)', desc: 'Pay by card or transfer when your courier arrives' },
+                        {
+                          id: 'flutterwave' as PaymentMethod,
+                          title: 'Flutterwave (Card, Bank Transfer & USSD)',
+                          desc: 'Pay securely via Flutterwave using Visa, Mastercard, Verve, Bank Transfer, or USSD',
+                          badge: gatewayStatus.flutterwave ? 'Recommended' : undefined,
+                        },
+                        {
+                          id: 'paystack' as PaymentMethod,
+                          title: 'Paystack (Card, USSD & Transfer)',
+                          desc: 'Alternative encrypted checkout via Paystack',
+                          badge: !gatewayStatus.flutterwave && gatewayStatus.paystack ? 'Active' : undefined,
+                        },
+                        {
+                          id: 'pay-on-delivery' as PaymentMethod,
+                          title: 'Pay on Delivery (Lagos)',
+                          desc: 'Pay by card or bank transfer when your courier arrives',
+                        },
                       ].map(m => {
                         const active = paymentMethod === m.id;
                         return (
@@ -563,7 +654,14 @@ export default function CheckoutPage() {
                               cursor: 'pointer',
                             }}
                           >
-                            <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{m.title}</p>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                              <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{m.title}</p>
+                              {m.badge && (
+                                <span style={{ fontSize: '0.62rem', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--accent)' }}>
+                                  {m.badge}
+                                </span>
+                              )}
+                            </div>
                             <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{m.desc}</p>
                           </button>
                         );
@@ -593,17 +691,11 @@ export default function CheckoutPage() {
                       <div style={{ display: 'flex', gap: '0.85rem' }}>
                         <button type="button" onClick={() => setStep('delivery')} className="btn-secondary">← BACK</button>
                         <button type="submit" disabled={isProcessing} className="btn-accent" style={{ flex: 1 }}>
-                          {isProcessing
-                            ? paymentMethod === 'pay-on-delivery'
-                              ? 'CONFIRMING ORDER…'
-                              : 'REDIRECTING TO PAYSTACK…'
-                            : paymentMethod === 'pay-on-delivery'
-                              ? `CONFIRM ORDER · ${formatPrice(total)} →`
-                              : `PAY WITH PAYSTACK · ${formatPrice(total)} →`}
+                          {submitLabel}
                         </button>
                       </div>
                       <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
-                        Secured by Paystack · 256-bit SSL encrypted · 14-day free exchanges included.
+                        Secured by Flutterwave & Paystack · 256-bit SSL encrypted · 14-day free exchanges included.
                       </p>
                     </form>
                   </motion.div>
