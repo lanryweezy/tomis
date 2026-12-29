@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCart, SavedOrder } from '@/hooks/useCart';
 import { formatPrice } from '@/data/products';
+import { trackPurchase } from '@/lib/analytics';
 
 interface VerificationResult {
   provider: 'flutterwave' | 'paystack';
@@ -70,14 +71,28 @@ function CheckoutVerifyContent() {
         setState('success');
         clearCart();
 
+        let trackedItems: { id: string; name: string; color?: string; size?: string; price: number; quantity?: number }[] = [];
+        let resolvedOrderNum = data.orderNumber || data.reference;
+        let resolvedAmount = data.amount;
+
         try {
           const pendingRaw = window.sessionStorage.getItem('tomis-pending-order');
           if (pendingRaw) {
             const pending = JSON.parse(pendingRaw) as SavedOrder;
+            resolvedOrderNum = data.orderNumber || pending.orderNumber;
+            resolvedAmount = data.amount || pending.total;
+            trackedItems = pending.items.map(i => ({
+              id: i.variantId,
+              name: i.name,
+              color: i.color,
+              size: i.size,
+              price: i.price,
+              quantity: i.quantity,
+            }));
             saveOrder({
               ...pending,
-              orderNumber: data.orderNumber || pending.orderNumber,
-              total: data.amount || pending.total,
+              orderNumber: resolvedOrderNum,
+              total: resolvedAmount,
               status: 'Confirmed',
             });
             window.sessionStorage.removeItem('tomis-pending-order');
@@ -85,6 +100,13 @@ function CheckoutVerifyContent() {
         } catch {
           // ignore storage errors
         }
+
+        trackPurchase({
+          orderNumber: resolvedOrderNum,
+          total: resolvedAmount,
+          items: trackedItems,
+          paymentMethod: data.provider,
+        });
       })
       .catch(reason => {
         if (cancelled) return;

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { journalArticles } from '@/data/constants';
@@ -5,6 +6,34 @@ import { getProductBySlug, formatPrice } from '@/data/products';
 
 export function generateStaticParams() {
   return journalArticles.map(article => ({ slug: article.id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const article = journalArticles.find(a => a.id === slug);
+  if (!article) {
+    return { title: 'Article Not Found', robots: { index: false, follow: false } };
+  }
+
+  const imageUrl = `https://tomis.fit${article.image}`;
+  return {
+    title: article.title,
+    description: article.excerpt,
+    alternates: { canonical: `https://tomis.fit/journal/${article.id}` },
+    openGraph: {
+      type: 'article',
+      title: `${article.title} | TOMIS Journal`,
+      description: article.excerpt,
+      url: `https://tomis.fit/journal/${article.id}`,
+      images: [{ url: imageUrl, alt: article.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${article.title} | TOMIS Journal`,
+      description: article.excerpt,
+      images: [imageUrl],
+    },
+  };
 }
 
 export default async function JournalArticlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -26,8 +55,24 @@ export default async function JournalArticlePage({ params }: { params: Promise<{
   const featuredProduct = getProductBySlug(article.featuredProductSlug);
   const moreStories = journalArticles.filter(a => a.id !== article.id).slice(0, 3);
 
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.excerpt,
+    image: `https://tomis.fit${article.image}`,
+    author: { '@type': 'Organization', name: 'TOMIS Editorial' },
+    publisher: {
+      '@type': 'Organization',
+      name: 'TOMIS',
+      logo: { '@type': 'ImageObject', url: 'https://tomis.fit/icon-512.png' },
+    },
+    mainEntityOfPage: `https://tomis.fit/journal/${article.id}`,
+  };
+
   return (
     <article style={{ padding: 'clamp(2rem, 5vw, 4rem) 0 5rem' }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }} />
       <div className="container" style={{ maxWidth: '860px' }}>
         <nav aria-label="Journal breadcrumb" style={{ marginBottom: '1.75rem' }}>
           <Link href="/journal" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500 }}>

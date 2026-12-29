@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { getProductBySlug } from '@/data/products';
+import { getProductBySlug, formatPrice } from '@/data/products';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -8,31 +8,49 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!product) {
     return {
       title: 'Product Not Found',
+      robots: { index: false, follow: false },
     };
   }
 
-  const images = product.variants[0]?.images.map(img => `https://tomis.fit${img.src}`) || [];
+  const variant = product.variants[0];
+  const colorLabel = variant?.color || '';
+  const priceLabel = formatPrice(variant?.price || 28000);
+  const fullTitle = colorLabel ? `${product.name} in ${colorLabel}` : product.name;
+  const richDescription = `${product.shortDescription} Crafted in Lagos from 140 GSM combed cotton. ${priceLabel}. Free standard delivery over ₦50,000.`;
+
+  const images =
+    variant?.images.map(img => ({
+      url: `https://tomis.fit${img.src}`,
+      width: 1200,
+      height: 1500,
+      alt: `${fullTitle} | TOMIS`,
+    })) || [{ url: 'https://tomis.fit/og-image.jpg', width: 1200, height: 630, alt: fullTitle }];
 
   return {
-    title: product.name,
-    description: product.shortDescription,
+    title: `${fullTitle} (${priceLabel})`,
+    description: richDescription,
+    keywords: [
+      `tomis ${colorLabel.toLowerCase()} shirt`,
+      `${colorLabel.toLowerCase()} mandarin collar shirt nigeria`,
+      'half collar shirt lagos',
+      '140 gsm cotton shirt',
+      'nigerian menswear',
+    ],
     alternates: {
       canonical: `https://tomis.fit/products/${product.slug}`,
     },
     openGraph: {
-      title: `${product.name} | TOMIS`,
-      description: product.shortDescription,
+      type: 'website',
+      title: `${fullTitle} · ${priceLabel} | TOMIS`,
+      description: richDescription,
       url: `https://tomis.fit/products/${product.slug}`,
-      images: images.map(url => ({
-        url,
-        alt: product.name,
-      })),
+      images,
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${product.name} | TOMIS`,
-      description: product.shortDescription,
-      images: images,
+      title: `${fullTitle} · ${priceLabel} | TOMIS`,
+      description: richDescription,
+      images: images.map(i => i.url),
     },
   };
 }

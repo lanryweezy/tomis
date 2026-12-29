@@ -9,6 +9,7 @@ import { Product, products, formatPrice } from '@/data/products';
 import { useCart } from '@/hooks/useCart';
 import { useToast } from '@/components/ui/Toast';
 import { StoreProductCard } from '@/components/StoreProductCard';
+import { trackViewItem, trackAddToCart } from '@/lib/analytics';
 
 interface ProductDetailClientProps {
   product: Product;
@@ -39,6 +40,15 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
 
   const wishlisted = isWishlisted(product.id);
   const images = variant.images;
+
+  useEffect(() => {
+    trackViewItem({
+      id: variant.sku || product.id,
+      name: product.name,
+      color: variant.color,
+      price: variant.price,
+    });
+  }, [product.id, product.name, variant.color, variant.price, variant.sku]);
 
   useEffect(() => {
     if (!isLightboxOpen && !isSizeGuideOpen) return;
@@ -85,6 +95,14 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
       },
       { openDrawer }
     );
+    trackAddToCart({
+      id: variant.sku || product.id,
+      name: product.name,
+      color: variant.color,
+      size: selectedSize,
+      price: variant.price,
+      quantity,
+    });
     toast(`Added ${quantity}× ${variant.color} (Size ${selectedSize}) to bag`, 'success');
     return true;
   };
@@ -102,25 +120,63 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
 
   const productJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: `${product.name} · ${variant.color}`,
-    description: product.shortDescription,
-    brand: { '@type': 'Brand', name: 'TOMIS' },
-    sku: variant.sku,
-    image: images.map(i => `https://tomis.fit${i.src}`),
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: product.rating,
-      reviewCount: product.reviewCount,
-    },
-    offers: {
-      '@type': 'Offer',
-      price: variant.price,
-      priceCurrency: 'NGN',
-      availability: 'https://schema.org/InStock',
-      url: `https://tomis.fit/products/${product.slug}`,
-      itemCondition: 'https://schema.org/NewCondition',
-    },
+    '@graph': [
+      {
+        '@type': 'Product',
+        name: `${product.name} · ${variant.color}`,
+        description: product.shortDescription,
+        color: variant.color,
+        material: '100% 140 GSM Combed Cotton',
+        brand: { '@type': 'Brand', name: 'TOMIS' },
+        sku: variant.sku,
+        image: images.map(i => `https://tomis.fit${i.src}`),
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: product.rating,
+          reviewCount: product.reviewCount,
+        },
+        offers: {
+          '@type': 'Offer',
+          price: variant.price,
+          priceCurrency: 'NGN',
+          availability: variant.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+          url: `https://tomis.fit/products/${product.slug}`,
+          itemCondition: 'https://schema.org/NewCondition',
+          seller: { '@type': 'Organization', name: 'TOMIS' },
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'NG' },
+            shippingRate: { '@type': 'MonetaryAmount', value: 1500, currency: 'NGN' },
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+              transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 5, unitCode: 'DAY' },
+            },
+          },
+          hasMerchantReturnPolicy: {
+            '@type': 'MerchantReturnPolicy',
+            applicableCountry: 'NG',
+            returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            merchantReturnDays: 14,
+            returnMethod: 'https://schema.org/ReturnByMail',
+            returnFees: 'https://schema.org/FreeReturn',
+          },
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://tomis.fit' },
+          { '@type': 'ListItem', position: 2, name: 'Shop', item: 'https://tomis.fit/shop' },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: `${product.name} · ${variant.color}`,
+            item: `https://tomis.fit/products/${product.slug}`,
+          },
+        ],
+      },
+    ],
   };
 
   return (

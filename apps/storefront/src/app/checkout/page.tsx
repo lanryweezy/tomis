@@ -9,6 +9,7 @@ import { formatPrice } from '@/data/products';
 import { nigerianStates } from '@/data/constants';
 import { useToast } from '@/components/ui/Toast';
 import { calculateShippingCost, evaluatePromoCode, FREE_SHIPPING_THRESHOLD } from '@/lib/pricing';
+import { trackBeginCheckout, trackPurchase } from '@/lib/analytics';
 
 type Step = 'address' | 'delivery' | 'payment' | 'confirmation';
 type PaymentMethod = 'flutterwave' | 'paystack' | 'pay-on-delivery';
@@ -117,6 +118,21 @@ export default function CheckoutPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (cartItems.length === 0) return;
+    trackBeginCheckout(
+      cartItems.map(i => ({
+        id: i.variantId,
+        name: i.name,
+        color: i.color,
+        size: i.size,
+        price: i.price,
+        quantity: i.quantity,
+      })),
+      subtotal
+    );
+  }, [cartItems, subtotal]);
 
   const { freeShipping, actualShipping, promoDiscount, total } = useMemo(() => {
     const shipping = calculateShippingCost(subtotal, selectedDelivery);
@@ -280,6 +296,19 @@ export default function CheckoutPage() {
 
       // 4. Pay on Delivery (Lagos)
       saveOrder(pendingOrderRecord);
+      trackPurchase({
+        orderNumber: orderData.orderNumber,
+        total: confirmedTotal,
+        paymentMethod: 'pay-on-delivery',
+        items: snapshotItems.map(i => ({
+          id: i.variantId,
+          name: i.name,
+          color: i.color,
+          size: i.size,
+          price: i.price,
+          quantity: i.quantity,
+        })),
+      });
       setConfirmedReceipt({
         orderNumber: orderData.orderNumber,
         total: confirmedTotal,
