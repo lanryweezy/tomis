@@ -83,7 +83,6 @@ export default function CheckoutPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
-  // Snapshot confirmed order before clearing cart
   const [confirmedReceipt, setConfirmedReceipt] = useState<{
     orderNumber: string;
     total: number;
@@ -130,6 +129,9 @@ export default function CheckoutPage() {
     setIsProcessing(true);
 
     try {
+      const deliveryMeta = deliveryOptions.find(d => d.id === selectedDelivery) || deliveryOptions[0];
+
+      // 1. Create the order (persists to Supabase/Postgres when DATABASE_URL/POSTGRES_URL is connected)
       const orderRes = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -139,7 +141,7 @@ export default function CheckoutPage() {
           items: cartItems.map(item => ({ variantId: item.variantId, size: item.size, quantity: item.quantity })),
           shippingAddress: address,
           billingAddress: address,
-          shippingCost: actualShipping,
+          deliveryOption: selectedDelivery,
           promoCode: appliedPromo || undefined,
           paymentMethod,
         }),
@@ -150,14 +152,12 @@ export default function CheckoutPage() {
         throw new Error(orderData.error || 'Order could not be created.');
       }
 
-      const deliveryMeta = deliveryOptions.find(d => d.id === selectedDelivery) || deliveryOptions[0];
       const snapshotItems = [...cartItems];
       const confirmedTotal = orderData.total ?? total;
-
-      saveOrder({
-        orderNumber: orderData.orderNumber,
+      const pendingOrderRecord = {
+        orderNumber: orderData.orderNumber as string,
         createdAt: new Date().toISOString(),
-        status: 'Confirmed',
+        status: 'Confirmed' as const,
         items: snapshotItems,
         subtotal,
         shipping: actualShipping,
@@ -169,8 +169,51 @@ export default function CheckoutPage() {
         customerName: `${address.firstName} ${address.lastName}`,
         shippingCity: address.city,
         shippingState: address.state,
-      });
+      };
 
+      // 2. For Paystack Card / Bank Transfer, initialize real Paystack checkout and redirect
+      if (paymentMethod === 'paystack' || paymentMethod === 'bank-transfer') {
+        const paystackRes = await fetch('/api/paystack/initialize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: address.email,
+            items: cartItems.map(item => ({ variantId: item.variantId, size: item.size, quantity: item.quantity })),
+            deliveryOption: selectedDelivery,
+            promoCode: appliedPromo || undefined,
+            paymentMethod,
+            callback_url: `${window.location.origin}/checkout/verify`,
+            metadata: {
+              orderId: orderData.orderId,
+              orderNumber: orderData.orderNumber,
+              customerName: `${address.firstName} ${address.lastName}`,
+              phone: address.phone,
+              shippingCity: address.city,
+              shippingState: address.state,
+            },
+          }),
+        });
+
+        const paystackData = await paystackRes.json();
+        if (!paystackRes.ok || !paystackData.data?.authorization_url) {
+          throw new Error(
+            paystackData.error || 'Could not start Paystack checkout. Please try again or choose Pay on Delivery.'
+          );
+        }
+
+        // Save pending snapshot so /checkout/verify records the order in Account once Paystack returns
+        try {
+          window.sessionStorage.setItem('tomis-pending-order', JSON.stringify(pendingOrderRecord));
+        } catch {
+          // ignore storage errors
+        }
+
+        window.location.href = paystackData.data.authorization_url;
+        return;
+      }
+
+      // 3. Pay on Delivery (Lagos): confirm immediately without online redirect
+      saveOrder(pendingOrderRecord);
       setConfirmedReceipt({
         orderNumber: orderData.orderNumber,
         total: confirmedTotal,
@@ -196,7 +239,6 @@ export default function CheckoutPage() {
     { id: 'payment', label: 'Payment', number: 3 },
   ];
 
-  // Empty cart guard before confirmation
   if (cartItems.length === 0 && step !== 'confirmation') {
     return (
       <section style={{ padding: '5rem 0' }}>
@@ -223,7 +265,6 @@ export default function CheckoutPage() {
           </nav>
         )}
 
-        {/* Step Indicator */}
         {step !== 'confirmation' && (() => {
           const currentIdx = steps.findIndex(s => s.id === step);
           return (
@@ -290,7 +331,7 @@ export default function CheckoutPage() {
               Thank You, {address.firstName || 'Guest'}
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem', marginBottom: '2rem' }}>
-              Your Tomis order is confirmed. A confirmation receipt has been prepared for <strong>{confirmedReceipt.email}</strong>.
+              Your Pay on Delivery order is confirmed. A confirmation receipt has been prepared for <strong>{confirmedReceipt.email}</strong>.
             </p>
 
             <div style={{ padding: '1.25rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg)', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '2rem' }}>
@@ -315,7 +356,7 @@ export default function CheckoutPage() {
               ))}
               <div style={{ height: '1px', backgroundColor: 'var(--border)' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1rem' }}>
-                <span>Total Paid</span>
+                <span>Total Due on Delivery</span>
                 <span>{formatPrice(confirmedReceipt.total)}</span>
               </div>
             </div>
@@ -327,7 +368,6 @@ export default function CheckoutPage() {
           </motion.div>
         ) : (
           <div className="checkout-layout">
-            {/* Left Step Form */}
             <div>
               <AnimatePresence mode="wait">
                 {step === 'address' && (
@@ -476,7 +516,6 @@ export default function CheckoutPage() {
                       <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem' }}>Payment & Review</h1>
                     </div>
 
-                    {/* Promo Code */}
                     <div style={{ padding: '1.15rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg-card)' }}>
                       <label htmlFor="promoCode" style={labelStyle}>Promo Code (Try TOMIS10)</label>
                       <form onSubmit={handlePromoApply} style={{ display: 'flex', gap: '0.5rem' }}>
@@ -499,12 +538,11 @@ export default function CheckoutPage() {
                       )}
                     </div>
 
-                    {/* Payment Method */}
                     <div role="radiogroup" aria-label="Payment method" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                       <span style={labelStyle}>Payment Method</span>
                       {[
-                        { id: 'paystack' as PaymentMethod, title: 'Card & Instant Transfer (Paystack)', desc: 'Visa, Mastercard, Verve, or USSD encrypted checkout' },
-                        { id: 'bank-transfer' as PaymentMethod, title: 'Direct Bank Transfer', desc: 'Instant NGN transfer with automatic verification' },
+                        { id: 'paystack' as PaymentMethod, title: 'Card, USSD & Bank Transfer (Paystack)', desc: 'Redirect securely to Paystack to pay with Visa, Mastercard, Verve, or transfer' },
+                        { id: 'bank-transfer' as PaymentMethod, title: 'Instant Bank Transfer (Paystack)', desc: 'Direct NGN bank transfer verified automatically via Paystack' },
                         { id: 'pay-on-delivery' as PaymentMethod, title: 'Pay on Delivery (Lagos)', desc: 'Pay by card or transfer when your courier arrives' },
                       ].map(m => {
                         const active = paymentMethod === m.id;
@@ -532,7 +570,6 @@ export default function CheckoutPage() {
                       })}
                     </div>
 
-                    {/* Shipping Summary */}
                     <div style={{ padding: '1rem 1.15rem', backgroundColor: 'var(--bg-elevated)', fontSize: '0.84rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
                       <div>
                         <p style={{ fontSize: '0.66rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
@@ -556,11 +593,17 @@ export default function CheckoutPage() {
                       <div style={{ display: 'flex', gap: '0.85rem' }}>
                         <button type="button" onClick={() => setStep('delivery')} className="btn-secondary">← BACK</button>
                         <button type="submit" disabled={isProcessing} className="btn-accent" style={{ flex: 1 }}>
-                          {isProcessing ? 'CONFIRMING ORDER…' : `COMPLETE ORDER · ${formatPrice(total)} →`}
+                          {isProcessing
+                            ? paymentMethod === 'pay-on-delivery'
+                              ? 'CONFIRMING ORDER…'
+                              : 'REDIRECTING TO PAYSTACK…'
+                            : paymentMethod === 'pay-on-delivery'
+                              ? `CONFIRM ORDER · ${formatPrice(total)} →`
+                              : `PAY WITH PAYSTACK · ${formatPrice(total)} →`}
                         </button>
                       </div>
                       <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
-                        256-bit SSL encrypted checkout · 14-day free exchanges included.
+                        Secured by Paystack · 256-bit SSL encrypted · 14-day free exchanges included.
                       </p>
                     </form>
                   </motion.div>
@@ -568,7 +611,6 @@ export default function CheckoutPage() {
               </AnimatePresence>
             </div>
 
-            {/* Right Sticky Order Summary */}
             <aside style={{ padding: '1.5rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)', position: 'sticky', top: '5.5rem' }}>
               <h2 style={{ fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '1.15rem' }}>
                 Order Summary ({cartItems.reduce((s, i) => s + i.quantity, 0)})
