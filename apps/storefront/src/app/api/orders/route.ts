@@ -1,18 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { products } from '@/data/products';
-
-interface IncomingItem {
-  variantId: string;
-  size?: string;
-  quantity: number;
-}
-
-const deliveryPrices: Record<string, number> = {
-  'lagos-standard': 1500,
-  'lagos-express': 3000,
-  nationwide: 2500,
-  'nationwide-express': 5000,
-};
+import { calculateAuthoritativeOrderTotals } from '@/lib/pricing';
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,64 +12,26 @@ export async function POST(request: NextRequest) {
       billingAddress,
       deliveryOption = 'lagos-standard',
       promoCode,
-      paymentMethod = 'paystack',
+      paymentMethod = 'flutterwave',
     } = body;
 
     if (!Array.isArray(items) || items.length === 0 || !email || !shippingAddress) {
       return NextResponse.json({ error: 'Please complete all required order fields.' }, { status: 400 });
     }
 
-    const variantLookup = new Map<
-      string,
-      { productName: string; color: string; price: number; sku: string; inStock: boolean; stockLevel: number }
-    >();
-    for (const product of products) {
-      for (const variant of product.variants) {
-        variantLookup.set(variant.id, {
-          productName: product.name,
-          color: variant.color,
-          price: variant.salePrice || variant.price,
-          sku: variant.sku,
-          inStock: variant.inStock,
-          stockLevel: variant.stockLevel,
-        });
-      }
+    const totals = calculateAuthoritativeOrderTotals(items, deliveryOption, promoCode);
+    if ('error' in totals) {
+      return NextResponse.json({ error: totals.error }, { status: totals.status });
     }
 
-    let calculatedSubtotal = 0;
-    const validatedItems = [];
-
-    for (const item of items as IncomingItem[]) {
-      const qty = Math.max(1, Math.min(20, Number(item.quantity) || 1));
-      const catalogVariant = variantLookup.get(item.variantId);
-      if (!catalogVariant) {
-        return NextResponse.json({ error: `Item ${item.variantId} is no longer available.` }, { status: 404 });
-      }
-      if (!catalogVariant.inStock || catalogVariant.stockLevel < qty) {
-        return NextResponse.json({ error: `Insufficient stock for ${catalogVariant.color}.` }, { status: 400 });
-      }
-      const lineTotal = catalogVariant.price * qty;
-      calculatedSubtotal += lineTotal;
-      validatedItems.push({
-        variantId: item.variantId,
-        sku: catalogVariant.sku,
-        productName: catalogVariant.productName,
-        variantColor: catalogVariant.color,
-        size: item.size || 'M',
-        quantity: qty,
-        price: catalogVariant.price,
-        total: lineTotal,
-      });
-    }
-
-    const baseShipping = deliveryPrices[String(deliveryOption)] ?? 1500;
-    const isFreeEligible =
-      calculatedSubtotal >= 50000 && (deliveryOption === 'lagos-standard' || deliveryOption === 'nationwide');
-    const safeShipping = isFreeEligible ? 0 : baseShipping;
-
-    const normalizedPromo = typeof promoCode === 'string' ? promoCode.trim().toUpperCase() : '';
-    const discount = normalizedPromo === 'TOMIS10' ? Math.round(calculatedSubtotal * 0.1) : 0;
-    const calculatedTotal = Math.max(0, calculatedSubtotal + safeShipping - discount);
+    const {
+      items: validatedItems,
+      subtotal: calculatedSubtotal,
+      shipping: safeShipping,
+      discount,
+      appliedPromo: normalizedPromo,
+      total: calculatedTotal,
+    } = totals;
     const orderNumber = `TOM-${Date.now().toString(36).toUpperCase().slice(-6)}`;
 
     const hasDb = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL);

@@ -8,6 +8,7 @@ import { useCart, CartItem } from '@/hooks/useCart';
 import { formatPrice } from '@/data/products';
 import { nigerianStates } from '@/data/constants';
 import { useToast } from '@/components/ui/Toast';
+import { calculateShippingCost, evaluatePromoCode, FREE_SHIPPING_THRESHOLD } from '@/lib/pricing';
 
 type Step = 'address' | 'delivery' | 'payment' | 'confirmation';
 type PaymentMethod = 'flutterwave' | 'paystack' | 'pay-on-delivery';
@@ -118,13 +119,11 @@ export default function CheckoutPage() {
   }, []);
 
   const { freeShipping, actualShipping, promoDiscount, total } = useMemo(() => {
-    const selectedOption = deliveryOptions.find(d => d.id === selectedDelivery);
-    const baseCost = selectedOption?.price ?? 0;
-    const isFreeEligible = subtotal >= 50000 && (selectedDelivery === 'lagos-standard' || selectedDelivery === 'nationwide');
-    const shipping = isFreeEligible ? 0 : baseCost;
-    const discount = appliedPromo === 'TOMIS10' ? Math.round(subtotal * 0.1) : 0;
+    const shipping = calculateShippingCost(subtotal, selectedDelivery);
+    const promo = appliedPromo ? evaluatePromoCode(appliedPromo, subtotal) : null;
+    const discount = promo?.valid ? promo.discount : 0;
     return {
-      freeShipping: subtotal >= 50000,
+      freeShipping: subtotal >= FREE_SHIPPING_THRESHOLD,
       actualShipping: shipping,
       promoDiscount: discount,
       total: Math.max(0, subtotal + shipping - discount),
@@ -135,13 +134,14 @@ export default function CheckoutPage() {
     e.preventDefault();
     const normalized = promoCode.trim().toUpperCase();
     setPromoCode(normalized);
-    if (normalized === 'TOMIS10') {
-      setAppliedPromo('TOMIS10');
-      setPromoMessage('TOMIS10 applied: 10% off your order!');
-      toast('10% discount applied with TOMIS10', 'success');
+    const result = evaluatePromoCode(normalized, subtotal);
+    if (result.valid && result.code) {
+      setAppliedPromo(result.code);
+      setPromoMessage(result.message);
+      toast(result.message, 'success');
     } else {
       setAppliedPromo(null);
-      setPromoMessage('Code not recognized. Try TOMIS10 for 10% off.');
+      setPromoMessage(result.message);
     }
   };
 
@@ -740,7 +740,7 @@ export default function CheckoutPage() {
                 </div>
                 {promoDiscount > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-success)', fontWeight: 500 }}>
-                    <span>Promo (TOMIS10)</span>
+                    <span>Promo ({appliedPromo})</span>
                     <span>−{formatPrice(promoDiscount)}</span>
                   </div>
                 )}
