@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
-  const rawDbUrl =
-    process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || '';
-  const hasDatabase = Boolean(rawDbUrl);
+  const hasDatabase = Boolean(
+    process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL
+  );
 
   const payload: Record<string, unknown> = {
     flutterwave: Boolean(process.env.FLUTTERWAVE_SECRET_KEY || process.env.FLW_SECRET_KEY),
@@ -30,13 +30,6 @@ export async function GET(request: NextRequest) {
       const errObj = err as { code?: string };
       payload.databaseConnected = false;
       payload.databaseErrorCode = errObj?.code || 'CONNECTION_FAILED';
-      if (errObj?.code === 'ENOTFOUND' || errObj?.code === 'ENETUNREACH') {
-        const { detectSupabasePoolerHost } = await import('@tomis/database');
-        const detectedHost = await detectSupabasePoolerHost(rawDbUrl);
-        if (detectedHost) {
-          payload.suggestedPoolerHost = detectedHost;
-        }
-      }
     }
   }
 
