@@ -20,7 +20,8 @@ function hasDatabaseUrl() {
 export async function GET() {
   if (hasDatabaseUrl()) {
     try {
-      const { db, newsletterSubscribers } = await import('@tomis/database');
+      const { db, newsletterSubscribers, ensureDatabaseSchema } = await import('@tomis/database');
+      await ensureDatabaseSchema();
       const rows = await db.select().from(newsletterSubscribers);
       const active = rows.filter(row => row.status === 'active');
       return NextResponse.json({
@@ -70,8 +71,9 @@ export async function POST(request: NextRequest) {
 
     if (hasDatabaseUrl()) {
       try {
-        const { db, newsletterSubscribers } = await import('@tomis/database');
+        const { db, newsletterSubscribers, ensureDatabaseSchema } = await import('@tomis/database');
         const { eq } = await import('drizzle-orm');
+        await ensureDatabaseSchema();
 
         const existingRows = await db
           .select()

@@ -51,8 +51,9 @@ export async function POST(request: NextRequest) {
       const hasDb = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL);
       if (hasDb) {
         try {
-          const { db, orders, payments } = await import('@tomis/database');
+          const { db, orders, payments, ensureDatabaseSchema } = await import('@tomis/database');
           const { eq } = await import('drizzle-orm');
+          await ensureDatabaseSchema();
           if (orderNumber) {
             await db
               .update(orders)

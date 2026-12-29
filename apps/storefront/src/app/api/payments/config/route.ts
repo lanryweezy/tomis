@@ -1,13 +1,37 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
-export async function GET() {
-  return NextResponse.json({
+export async function GET(request: NextRequest) {
+  const hasDatabase = Boolean(
+    process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL
+  );
+
+  const payload: Record<string, unknown> = {
     flutterwave: Boolean(process.env.FLUTTERWAVE_SECRET_KEY || process.env.FLW_SECRET_KEY),
     paystack: Boolean(process.env.PAYSTACK_SECRET_KEY),
     supabase: Boolean(
       process.env.NEXT_PUBLIC_SUPABASE_URL &&
         (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
     ),
-    database: Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL),
-  });
+    database: hasDatabase,
+  };
+
+  if (hasDatabase && request.nextUrl.searchParams.get('check') === 'db') {
+    try {
+      const { ensureDatabaseSchema, sqlClient } = await import('@tomis/database');
+      await ensureDatabaseSchema();
+      const rows = await sqlClient`
+        SELECT count(*)::int AS table_count
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+      `;
+      payload.databaseConnected = true;
+      payload.publicTables = rows[0]?.table_count ?? 0;
+    } catch (err) {
+      const errObj = err as { code?: string; message?: string };
+      payload.databaseConnected = false;
+      payload.databaseErrorCode = errObj?.code || 'CONNECTION_FAILED';
+    }
+  }
+
+  return NextResponse.json(payload);
 }

@@ -37,8 +37,9 @@ export async function POST(request: NextRequest) {
     const hasDb = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL);
     if (hasDb) {
       try {
-        const { db, orders, orderItems, productVariants } = await import('@tomis/database');
+        const { db, orders, orderItems, productVariants, ensureDatabaseSchema } = await import('@tomis/database');
         const { inArray } = await import('drizzle-orm');
+        await ensureDatabaseSchema();
 
         const [newOrder] = await db
           .insert(orders)
