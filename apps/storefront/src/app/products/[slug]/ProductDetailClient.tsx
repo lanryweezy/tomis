@@ -41,11 +41,6 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
   const images = variant.images;
 
   useEffect(() => {
-    setActiveImage(0);
-    setSizeError(false);
-  }, [product.id]);
-
-  useEffect(() => {
     if (!isLightboxOpen && !isSizeGuideOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

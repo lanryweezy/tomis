@@ -44,6 +44,7 @@ export default function AccountPage() {
       const saved = window.localStorage.getItem('tomis-member');
       if (saved) {
         const parsed = JSON.parse(saved) as MemberProfile;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate client-only member profile from localStorage after mount.
         setProfile(parsed);
         setPreferredSize(parsed.preferredSize || 'M');
         setCity(parsed.city || 'Lagos');

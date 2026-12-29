@@ -13,7 +13,12 @@ export default function TomisNav() {
   const { theme, toggle } = useTheme();
   const { itemCount, openCart, openSearch, wishlistIds } = useCart();
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null);
+  const isMobileOpen = mobileOpenPath === pathname;
+  const setIsMobileOpen = (open: boolean | ((prev: boolean) => boolean)) => {
+    const next = typeof open === 'function' ? open(isMobileOpen) : open;
+    setMobileOpenPath(next ? (pathname || '/') : null);
+  };
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 24);
@@ -23,14 +28,10 @@ export default function TomisNav() {
   }, []);
 
   useEffect(() => {
-    setIsMobileOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     if (!isMobileOpen) return;
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsMobileOpen(false);
+      if (e.key === 'Escape') setMobileOpenPath(null);
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => {

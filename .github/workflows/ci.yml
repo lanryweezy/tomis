@@ -11,53 +11,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with:
-          version: 10.12.4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
-      - run: pnpm install
       - run: pnpm run lint
 
   typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with:
-          version: 10.12.4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
-      - run: pnpm install
       - run: pnpm run typecheck
 
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with:
-          version: 10.12.4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
-      - run: pnpm install
       - run: pnpm run build
       - uses: actions/upload-artifact@v4
         with:
           name: build-output
-          path: .next/
+          path: apps/storefront/.next/
 
   test:
     runs-on: ubuntu-latest
@@ -69,7 +57,7 @@ jobs:
         with:
           node-version: 22
           cache: 'pnpm'
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
   deploy-staging:
@@ -79,12 +67,17 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@v4
-      - uses: amondnet/vercel-action@v25
+      - name: Deploy to Vercel Staging
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        uses: amondnet/vercel-action@v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: '--pre'
+      - name: Skip Vercel Action (using native Vercel Git integration)
+        if: ${{ secrets.VERCEL_TOKEN == '' }}
+        run: echo "VERCEL_TOKEN secret not set; skipping GitHub Action deploy (Vercel GitHub integration handles deployments automatically)."
 
   deploy-production:
     runs-on: ubuntu-latest
@@ -93,9 +86,14 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - uses: amondnet/vercel-action@v25
+      - name: Deploy to Vercel Production
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        uses: amondnet/vercel-action@v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: '--prod'
+      - name: Skip Vercel Action (using native Vercel Git integration)
+        if: ${{ secrets.VERCEL_TOKEN == '' }}
+        run: echo "VERCEL_TOKEN secret not set; skipping GitHub Action deploy (Vercel GitHub integration handles deployments automatically)."

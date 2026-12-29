@@ -67,6 +67,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const savedCart = window.localStorage.getItem('tomis-cart');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate client-only persisted cart/wishlist/orders after SSR mount.
       if (savedCart) setItems(JSON.parse(savedCart) as CartItem[]);
     } catch {
       window.localStorage.removeItem('tomis-cart');

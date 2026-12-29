@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState, useMemo, useEffect } from 'react';
+import { Suspense, useState, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { products, getUniqueColors } from '@/data/products';
@@ -23,30 +23,12 @@ const collectionColorSlugs: Record<string, string[]> = {
 
 type SortOption = 'featured' | 'rating' | 'name-asc' | 'name-desc';
 
-function ShopPageContent() {
-  const searchParams = useSearchParams();
+function ShopCatalog({ initialCollection, initialColor }: { initialCollection: string; initialColor: string }) {
   const router = useRouter();
-
-  const urlCollection = searchParams.get('collection');
-  const urlColor = searchParams.get('color');
-
-  const resolvedInitialCollection = urlCollection && collectionColorSlugs[urlCollection] ? urlCollection : 'all';
-  const resolvedInitialColor =
-    urlColor && uniqueColors.some(c => c.slug === urlColor)
-      ? urlColor
-      : urlCollection && !collectionColorSlugs[urlCollection] && uniqueColors.some(c => c.slug === urlCollection)
-        ? urlCollection
-        : 'all';
-
-  const [selectedCollection, setSelectedCollection] = useState(resolvedInitialCollection);
-  const [selectedColor, setSelectedColor] = useState(resolvedInitialColor);
+  const [selectedCollection, setSelectedCollection] = useState(initialCollection);
+  const [selectedColor, setSelectedColor] = useState(initialColor);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
-
-  useEffect(() => {
-    setSelectedCollection(resolvedInitialCollection);
-    setSelectedColor(resolvedInitialColor);
-  }, [resolvedInitialCollection, resolvedInitialColor]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -351,6 +333,28 @@ function ShopPageContent() {
         </div>
       </section>
     </>
+  );
+}
+
+function ShopPageContent() {
+  const searchParams = useSearchParams();
+  const urlCollection = searchParams.get('collection');
+  const urlColor = searchParams.get('color');
+
+  const resolvedInitialCollection = urlCollection && collectionColorSlugs[urlCollection] ? urlCollection : 'all';
+  const resolvedInitialColor =
+    urlColor && uniqueColors.some(c => c.slug === urlColor)
+      ? urlColor
+      : urlCollection && !collectionColorSlugs[urlCollection] && uniqueColors.some(c => c.slug === urlCollection)
+        ? urlCollection
+        : 'all';
+
+  return (
+    <ShopCatalog
+      key={`${resolvedInitialCollection}:${resolvedInitialColor}`}
+      initialCollection={resolvedInitialCollection}
+      initialColor={resolvedInitialColor}
+    />
   );
 }
 

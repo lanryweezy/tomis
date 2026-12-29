@@ -26,5 +26,5 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   }
 
   const relatedProducts = getRelatedProducts(product.id);
-  return <ProductDetailClient product={product} relatedProducts={relatedProducts} />;
+  return <ProductDetailClient key={product.id} product={product} relatedProducts={relatedProducts} />;
 }
