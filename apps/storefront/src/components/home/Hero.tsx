@@ -3,132 +3,82 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { formatPrice } from '@/data/products';
-
-const featuredHeroLook = {
-  label: 'Cream',
-  subtitle: 'Architectural Lagos',
-  colorCode: '#F3ECE1',
-  image: '/images/lifestyle/white-architecture.jpg',
-  slug: 'half-collar-shirt-cream',
-};
 
 export default function Hero() {
   return (
-    <section style={{ padding: 'clamp(1.75rem, 4vw, 3.25rem) 0 clamp(2.5rem, 5vw, 4rem)', borderBottom: '1px solid var(--border)' }}>
-      <div className="container">
-        <div className="hero-grid">
-          {/* Left Editorial Copy */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '580px' }}>
-            <motion.h1
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-              className="text-display"
-            >
-              THE SHIRT<br />
-              <span style={{ color: 'var(--accent)' }}>YOU LIVE IN.</span>
-            </motion.h1>
+    <section
+      className="hero-fullbleed"
+      style={{
+        position: 'relative',
+        width: '100%',
+        overflow: 'hidden',
+        backgroundColor: '#0A0E18',
+        borderBottom: '1px solid var(--border)',
+      }}
+    >
+      {/* Full-Bleed Hero Campaign Image */}
+      <motion.div
+        initial={{ opacity: 0.35, scale: 1.04 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+        style={{ position: 'absolute', inset: 0 }}
+      >
+        <Image
+          src="/images/lifestyle/white-architecture.jpg"
+          alt="Model wearing Tomis Half-Collar Shirt in Cream in Lagos"
+          fill
+          priority
+          sizes="100vw"
+          className="hero-bg-image"
+          style={{ objectFit: 'cover' }}
+        />
+      </motion.div>
 
-            <motion.p
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.55 }}
-              style={{ fontSize: '1.02rem', lineHeight: 1.75, color: 'var(--text-secondary)', maxWidth: '470px' }}
-            >
-              Our signature mandarin half-collar shirt, tailored in Lagos from breathable 140 GSM combed cotton. Effortless from morning boardrooms to late-night dinners.
-            </motion.p>
+      {/* Directional Editorial Scrim for Crisp Typography Legibility */}
+      <div className="hero-scrim" aria-hidden="true" />
 
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.55 }}
-              style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}
-            >
-              <Link href="/shop" className="btn-accent">
-                SHOP THE COLLECTION →
-              </Link>
-              <Link href="#signature-edit" className="btn-secondary">
-                EXPLORE COLOURS
-              </Link>
-            </motion.div>
-          </div>
+      {/* Editorial Copy & CTAs */}
+      <div className="container hero-content-wrap">
+        <div className="hero-copy">
+          <motion.h1
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+            className="text-display"
+            style={{ color: '#FFFFFF' }}
+          >
+            THE SHIRT<br />
+            <span style={{ color: '#E8DFD1' }}>YOU LIVE IN.</span>
+          </motion.h1>
 
-          {/* Right Editorial Frame */}
-          <div style={{ position: 'relative' }}>
-            <div
-              style={{
-                position: 'relative',
-                aspectRatio: '4 / 5',
-                maxHeight: '76vh',
-                width: '100%',
-                backgroundColor: 'var(--bg-elevated)',
-                overflow: 'hidden',
-              }}
-            >
-              <motion.div
-                initial={{ opacity: 0.25, scale: 1.03 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-                style={{ position: 'absolute', inset: 0 }}
-              >
-                <Image
-                  src={featuredHeroLook.image}
-                  alt={`Model wearing Tomis Half-Collar Shirt in ${featuredHeroLook.label}`}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 48vw"
-                  style={{ objectFit: 'cover', objectPosition: 'center 20%' }}
-                />
-              </motion.div>
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.55 }}
+            style={{
+              fontSize: '1.04rem',
+              lineHeight: 1.75,
+              color: 'rgba(255, 255, 255, 0.88)',
+              maxWidth: '470px',
+              textShadow: '0 1px 12px rgba(0, 0, 0, 0.25)',
+            }}
+          >
+            Our signature mandarin half-collar shirt, tailored in Lagos from breathable 140 GSM combed cotton. Effortless from morning boardrooms to late-night dinners.
+          </motion.p>
 
-              {/* Floating Shop-This-Look Card */}
-              <Link
-                href={`/products/${featuredHeroLook.slug}`}
-                style={{
-                  position: 'absolute',
-                  left: '1rem',
-                  right: '1rem',
-                  bottom: '1rem',
-                  padding: '0.95rem 1.15rem',
-                  backgroundColor: 'color-mix(in srgb, var(--bg-card) 92%, transparent)',
-                  backdropFilter: 'blur(12px)',
-                  WebkitBackdropFilter: 'blur(12px)',
-                  border: '1px solid var(--border)',
-                  textDecoration: 'none',
-                  color: 'var(--text-primary)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '1rem',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <span
-                    style={{
-                      width: '16px',
-                      height: '16px',
-                      borderRadius: '50%',
-                      backgroundColor: featuredHeroLook.colorCode,
-                      border: '1px solid var(--border-strong)',
-                      flexShrink: 0,
-                    }}
-                  />
-                  <div>
-                    <p style={{ fontSize: '0.84rem', fontWeight: 600, lineHeight: 1.2 }}>
-                      Half-Collar Shirt · {featuredHeroLook.label}
-                    </p>
-                    <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                      {featuredHeroLook.subtitle} · {formatPrice(28000)}
-                    </p>
-                  </div>
-                </div>
-                <span style={{ fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--accent)', whiteSpace: 'nowrap' }}>
-                  SHOP LOOK →
-                </span>
-              </Link>
-            </div>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.55 }}
+            style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', marginTop: '0.25rem' }}
+          >
+            <Link href="/shop" className="hero-btn-primary">
+              SHOP THE COLLECTION →
+            </Link>
+            <Link href="#signature-edit" className="hero-btn-secondary">
+              EXPLORE COLOURS
+            </Link>
+          </motion.div>
         </div>
       </div>
     </section>
