@@ -32,7 +32,7 @@ export const navItems = [
 
 export const shopDropdown = [
   { label: 'All Signature Shirts', href: '/shop' },
-  { label: 'Best Seller — Black', href: '/products/half-collar-shirt-black' },
+  { label: 'Best Seller: Black', href: '/products/half-collar-shirt-black' },
   { label: 'Curated Edit', href: '/new-in' },
 ];
 
@@ -46,7 +46,7 @@ export const shopByColour = [
 
 export const values = [
   { title: 'The Half-Collar', description: 'Our signature mandarin collar design delivers clean architectural lines and modern confidence. One silhouette, infinite versatility.' },
-  { title: 'Crafted in Lagos', description: 'Every Tomis shirt is cut and finished in Lagos, Nigeria — celebrating meticulous local tailoring and African excellence.' },
+  { title: 'Crafted in Lagos', description: 'Every Tomis shirt is cut and finished in Lagos, Nigeria, celebrating meticulous local tailoring and African excellence.' },
   { title: '140 GSM Cotton', description: 'Breathable, pre-washed combed cotton engineered for warm climates and designed to soften gracefully with every wear.' },
   { title: 'Everyday Versatility', description: 'From boardroom to brunch, airport lounge to evening terrace. One signature shirt that works everywhere you go.' },
 ];
@@ -81,15 +81,15 @@ export const journalArticles: JournalArticle[] = [
     image: '/images/products/olive-front.jpg',
     featuredProductSlug: 'half-collar-shirt-olive',
     body: [
-      'Most menswear forces a binary choice: the rigid formality of a full spread collar or the informality of a basic crew neck. In Lagos — where a single Tuesday can move from a Victoria Island pitch meeting to an Ikoyi gallery opening — neither extreme feels right.',
+      'Most menswear forces a binary choice: the rigid formality of a full spread collar or the informality of a basic crew neck. In Lagos, where a single Tuesday can move from a Victoria Island pitch meeting to an Ikoyi gallery opening, neither extreme feels right.',
       'We spent eight months perfecting a collar band that stands cleanly without stiffness. Cut precisely at 2.8 cm with a softly curved front placket, the Tomis half-collar frames the jawline, lays neatly beneath an unstructured blazer, and breathes effortlessly in tropical heat.',
-      'Rather than chasing disposable seasonal trends, we committed to perfecting one iconic silhouette across thirteen deliberate colourways — so getting dressed takes thirty seconds and feels effortless all day.',
+      'Rather than chasing disposable seasonal trends, we committed to perfecting one iconic silhouette across thirteen deliberate colourways so getting dressed takes thirty seconds and feels effortless all day.',
     ],
   },
   {
     id: 'dressing-in-lagos',
     title: 'Dressing in Lagos: A Modern Style Guide',
-    excerpt: 'From morning boardrooms to golden-hour waterfront dinners — navigating warm-weather elegance.',
+    excerpt: 'From morning boardrooms to golden-hour waterfront dinners, navigating warm-weather elegance.',
     date: 'February 2026',
     readTime: '6 min read',
     category: 'Style',
@@ -112,7 +112,7 @@ export const journalArticles: JournalArticle[] = [
     featuredProductSlug: 'half-collar-shirt-brown',
     body: [
       'Fabric weight makes or breaks a shirt. Go too light and the cloth turns sheer and loses shape by noon; go too heavy and it traps heat in West African humidity.',
-      'After testing twenty-four mills and weaves, we settled on 140 GSM long-staple combed cotton. Combing removes short, brittle fibers before spinning — leaving a smooth, matte surface that resists pilling and holds rich pigment.',
+      'After testing twenty-four mills and weaves, we settled on 140 GSM long-staple combed cotton. Combing removes short, brittle fibers before spinning, leaving a smooth, matte surface that resists pilling and holds rich pigment.',
       'Every seam is single-needle stitched for flat interior comfort, finished with genuine mother-of-pearl buttons that catch subtle light without shouting.',
     ],
   },
@@ -126,7 +126,7 @@ export const journalArticles: JournalArticle[] = [
     image: '/images/lifestyle/white-architecture.jpg',
     featuredProductSlug: 'half-collar-shirt-cream',
     body: [
-      'When we asked our earliest customers why they owned four or five Tomis shirts, the answer was rarely about fashion — it was about mental clarity.',
+      'When we asked our earliest customers why they owned four or five Tomis shirts, the answer was rarely about fashion; it was about mental clarity.',
       'Architects wear the Stone and Cream colourways on site visits and client presentations alike. Tech founders pair Black with minimal sneakers on flight days and loafers at investor dinners.',
       'When your fit is dialed in and your palette harmonizes effortlessly, every colour works with every pair of trousers you own.',
     ],
@@ -158,7 +158,7 @@ export const journalArticles: JournalArticle[] = [
     body: [
       'Start with two foundational anchors: Jet Black and Deep Navy. Together they handle every high-stakes meeting and evening reservation effortlessly.',
       'Add Cream or Stone for bright daytime sharpness, then bring warmth with Olive or Sand for relaxed midweek and weekend dressing.',
-      'Finally, add one signature statement — Dusty Pink, Terracotta, or Burgundy — for days when you want effortless presence. Five shirts, zero wardrobe fatigue.',
+      'Finally, add one signature statement (Dusty Pink, Terracotta, or Burgundy) for days when you want effortless presence. Five shirts, zero wardrobe fatigue.',
     ],
   },
 ];

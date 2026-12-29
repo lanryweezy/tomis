@@ -103,7 +103,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: `${product.name} — ${variant.color}`,
+    name: `${product.name} · ${variant.color}`,
     description: product.shortDescription,
     brand: { '@type': 'Brand', name: 'TOMIS' },
     sku: variant.sku,
@@ -134,7 +134,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
           <span>/</span>
           <Link href="/shop" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Shop</Link>
           <span>/</span>
-          <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{product.name} — {variant.color}</span>
+          <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{product.name} · {variant.color}</span>
         </div>
       </nav>
 
@@ -475,7 +475,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                     className="btn-accent"
                     style={{ flex: 1.4, minHeight: '3.4rem' }}
                   >
-                    ADD TO BAG — {formatPrice(variant.price * quantity)}
+                    ADD TO BAG · {formatPrice(variant.price * quantity)}
                   </button>
                   <button
                     type="button"

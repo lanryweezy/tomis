@@ -62,7 +62,7 @@ export default function AboutPage() {
           </h2>
           <div style={{ width: '3.5rem', height: '1px', backgroundColor: 'var(--border-strong)', margin: '0.5rem 0' }} />
           <p style={{ color: 'var(--text-secondary)', lineHeight: 1.8, fontSize: '1rem' }}>
-            Tomis began with a quiet observation: modern men don&apos;t need louder wardrobes — they need sharper foundations. Our signature 140 GSM combed-cotton half-collar shirt removes morning decision fatigue while elevating every room you walk into.
+            Tomis began with a quiet observation: modern men don&apos;t need louder wardrobes; they need sharper foundations. Our signature 140 GSM combed-cotton half-collar shirt removes morning decision fatigue while elevating every room you walk into.
           </p>
         </div>
       </section>
@@ -96,7 +96,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Milestones — Obsidian dark-safe */}
+      {/* Milestones: Obsidian dark-safe */}
       <section className="section-spacing" style={{ backgroundColor: 'var(--obsidian)', color: 'var(--obsidian-text)' }}>
         <div className="container" style={{ maxWidth: '760px' }}>
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>

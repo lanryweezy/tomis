@@ -116,7 +116,7 @@ export default function Hero() {
                   />
                   <div>
                     <p style={{ fontSize: '0.84rem', fontWeight: 600, lineHeight: 1.2 }}>
-                      Half-Collar Shirt — {featuredHeroLook.label}
+                      Half-Collar Shirt · {featuredHeroLook.label}
                     </p>
                     <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
                       {featuredHeroLook.subtitle} · {formatPrice(28000)}

@@ -162,7 +162,7 @@ export default function AccountPage() {
                         <Image src={v.images[0].src} alt={v.images[0].alt} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
                       </Link>
                       <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        <p style={{ fontWeight: 600, fontSize: '0.95rem' }}>{product.name} — {v.color}</p>
+                        <p style={{ fontWeight: 600, fontSize: '0.95rem' }}>{product.name} · {v.color}</p>
                         <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{formatPrice(v.price)}</p>
                         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.35rem' }}>
                           <button

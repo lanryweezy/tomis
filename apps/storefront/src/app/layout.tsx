@@ -15,7 +15,7 @@ import { CartProvider } from '@/hooks/useCart';
 import { Analytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
-  title: { default: 'TOMIS — The Signature Half-Collar Shirt', template: '%s | TOMIS' },
+  title: { default: 'TOMIS | The Signature Half-Collar Shirt', template: '%s | TOMIS' },
   description: 'The signature Tomis half-collar shirt in 13 curated colourways. Crafted in Lagos from 140 GSM combed cotton. Modern African smart casual.',
   keywords: ['tomis', 'half-collar', 'mandarin collar shirt', 'nigerian fashion', 'smart casual', 'lagos fashion', 'african menswear'],
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://tomis.fit'),
@@ -23,12 +23,12 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_NG',
     siteName: 'TOMIS',
-    title: 'TOMIS — The Signature Half-Collar Shirt',
+    title: 'TOMIS | The Signature Half-Collar Shirt',
     description: 'The signature Tomis half-collar shirt in 13 curated colourways. Crafted in Lagos for the life you actually live.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TOMIS — The Signature Half-Collar Shirt',
+    title: 'TOMIS | The Signature Half-Collar Shirt',
     description: 'The signature Tomis half-collar shirt. Designed for the life you actually live.',
   },
   robots: { index: true, follow: true },

@@ -112,7 +112,7 @@ export default function CheckoutPage() {
     setPromoCode(normalized);
     if (normalized === 'TOMIS10') {
       setAppliedPromo('TOMIS10');
-      setPromoMessage('TOMIS10 applied — 10% off your order!');
+      setPromoMessage('TOMIS10 applied: 10% off your order!');
       toast('10% discount applied with TOMIS10', 'success');
     } else {
       setAppliedPromo(null);

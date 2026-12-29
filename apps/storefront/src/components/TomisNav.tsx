@@ -42,7 +42,7 @@ export default function TomisNav() {
 
   return (
     <>
-      {/* Announcement bar — always crisp white on deep Tomis Navy */}
+      {/* Announcement bar: always crisp white on deep Tomis Navy */}
       <div
         style={{
           backgroundColor: 'var(--navy)',

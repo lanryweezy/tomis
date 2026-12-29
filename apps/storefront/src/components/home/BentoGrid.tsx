@@ -79,7 +79,7 @@ export default function BentoGrid() {
                   style={{ display: 'block', textDecoration: 'none', color: 'inherit', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border)' }}
                 >
                   <div className="img-hover" style={{ aspectRatio: '4 / 5', backgroundColor: 'var(--bg)' }}>
-                    <Image src={slot.image} alt={`${slot.label} — ${slot.description}`} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover', objectPosition: 'center 20%' }} />
+                    <Image src={slot.image} alt={`${slot.label}: ${slot.description}`} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover', objectPosition: 'center 20%' }} />
                     <span
                       style={{
                         position: 'absolute',

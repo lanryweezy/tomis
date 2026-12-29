@@ -73,7 +73,7 @@ export function orderConfirmationEmail(orderNumber: string, customerName: string
           <p style="margin: 0; font-size: 14px; color: #78716C;">We'll send you a shipping notification when your order is on its way.</p>
         </div>
         <div style="margin-top: 32px; text-align: center; color: #78716C; font-size: 12px;">
-          <p>Tomis — The Half-Collar Shirt</p>
+          <p>Tomis: The Half-Collar Shirt</p>
           <p>Lagos, Nigeria</p>
         </div>
       </div>
@@ -107,7 +107,7 @@ export function shippingNotificationEmail(orderNumber: string, customerName: str
           <a href="https://track.${carrier.toLowerCase()}.com/${trackingNumber}" style="display: inline-block; padding: 12px 24px; background: #1647B8; color: white; text-decoration: none; font-weight: 600;">TRACK YOUR ORDER</a>
         </div>
         <div style="margin-top: 32px; text-align: center; color: #78716C; font-size: 12px;">
-          <p>Tomis — The Half-Collar Shirt</p>
+          <p>Tomis: The Half-Collar Shirt</p>
           <p>Lagos, Nigeria</p>
         </div>
       </div>
@@ -126,11 +126,11 @@ export async function POST(request: NextRequest) {
 
     switch (type) {
       case 'order_confirmation':
-        subject = `Order Confirmed — ${orderNumber}`;
+        subject = `Order Confirmed: ${orderNumber}`;
         html = orderConfirmationEmail(orderNumber, customerName, items, total);
         break;
       case 'shipping_notification':
-        subject = `Your Order Has Shipped — ${orderNumber}`;
+        subject = `Your Order Has Shipped: ${orderNumber}`;
         html = shippingNotificationEmail(orderNumber, customerName, trackingNumber, carrier, estimatedDelivery);
         break;
       default:

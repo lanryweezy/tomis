@@ -127,7 +127,7 @@ export default function TomisFooter() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
           <div>
             <p style={{ fontWeight: 600, fontSize: '1rem', color: '#FFFFFF', marginBottom: '0.25rem' }}>
-              Join the Tomis Family — Get 10% Off
+              Join the Tomis Family and Get 10% Off
             </p>
             <p style={{ fontSize: '0.84rem', color: 'var(--obsidian-muted)' }}>
               Early access to limited colour drops, styling notes, and Lagos studio stories.

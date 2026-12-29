@@ -33,7 +33,7 @@ export default function SizeGuidePage() {
           <span className="section-eyebrow">Fit & Measurements</span>
           <h1 className="section-title" style={{ fontSize: 'clamp(2.4rem, 5.5vw, 3.8rem)' }}>SIZE GUIDE</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.98rem', lineHeight: 1.75, marginTop: '0.85rem', maxWidth: '640px' }}>
-            Every Tomis Half-Collar Shirt is tailored in a relaxed-modern silhouette that fits true to size — clean through the shoulders with breathable ease through the chest.
+            Every Tomis Half-Collar Shirt is tailored in a relaxed-modern silhouette that fits true to size, clean through the shoulders with breathable ease through the chest.
           </p>
         </header>
 

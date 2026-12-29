@@ -79,7 +79,7 @@ export default async function JournalArticlePage({ params }: { params: Promise<{
               <div>
                 <span className="section-eyebrow" style={{ marginBottom: '0.2rem' }}>Featured in This Story</span>
                 <p style={{ fontWeight: 600, fontSize: '1rem' }}>
-                  {featuredProduct.name} — {featuredProduct.variants[0].color}
+                  {featuredProduct.name} · {featuredProduct.variants[0].color}
                 </p>
                 <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                   {formatPrice(featuredProduct.variants[0].price)} · 140 GSM Combed Cotton

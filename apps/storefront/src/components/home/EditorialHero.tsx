@@ -30,7 +30,7 @@ export default function EditorialHero() {
           ONE SHIRT.<br />MANY LIVES.
         </h2>
         <p style={{ maxWidth: '390px', fontSize: '0.94rem', lineHeight: 1.7, color: 'rgba(255,255,255,0.78)' }}>
-          Clean architectural collar lines engineered to hold their poise from 8am pitches to midnight terraces — without a tie in sight.
+          Clean architectural collar lines engineered to hold their poise from 8am pitches to midnight terraces, without a tie in sight.
         </p>
         <Link
           href="/about"

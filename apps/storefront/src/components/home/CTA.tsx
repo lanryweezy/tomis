@@ -46,7 +46,7 @@ export default function CTA() {
           <span className="section-eyebrow" style={{ marginBottom: 0 }}>Ready for Effortless Dressing</span>
           <h2 className="section-title">EXPERIENCE TOMIS</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.96rem', lineHeight: 1.7 }}>
-            Start with one iconic colourway — or pair two shirts to unlock complimentary Lagos delivery and use <strong>TOMIS10</strong> for 10% off.
+            Start with one iconic colourway, or pair two shirts to unlock complimentary Lagos delivery and use <strong>TOMIS10</strong> for 10% off.
           </p>
           <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '0.5rem' }}>
             <Link href="/shop" className="btn-accent">

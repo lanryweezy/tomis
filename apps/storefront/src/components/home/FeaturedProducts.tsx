@@ -22,7 +22,6 @@ export default function FeaturedProducts() {
           }}
         >
           <div>
-            <span className="section-eyebrow">The Signature Edit · ₦28,000 Each</span>
             <h2 className="section-title">
               ONE SILHOUETTE.<br />
               <span style={{ color: 'var(--accent)' }}>{products.length} MOODS.</span>
