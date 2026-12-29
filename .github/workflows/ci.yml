@@ -67,17 +67,25 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@v4
+      - name: Check Vercel credentials
+        id: vercel_check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "VERCEL_TOKEN secret not set; skipping GitHub Action deploy (Vercel GitHub integration handles deployments automatically)."
+          fi
       - name: Deploy to Vercel Staging
-        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        if: steps.vercel_check.outputs.configured == 'true'
         uses: amondnet/vercel-action@v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: '--pre'
-      - name: Skip Vercel Action (using native Vercel Git integration)
-        if: ${{ secrets.VERCEL_TOKEN == '' }}
-        run: echo "VERCEL_TOKEN secret not set; skipping GitHub Action deploy (Vercel GitHub integration handles deployments automatically)."
 
   deploy-production:
     runs-on: ubuntu-latest
@@ -86,14 +94,22 @@ jobs:
     environment: production
     steps:
       - uses: actions/checkout@v4
+      - name: Check Vercel credentials
+        id: vercel_check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "VERCEL_TOKEN secret not set; skipping GitHub Action deploy (Vercel GitHub integration handles deployments automatically)."
+          fi
       - name: Deploy to Vercel Production
-        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        if: steps.vercel_check.outputs.configured == 'true'
         uses: amondnet/vercel-action@v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: '--prod'
-      - name: Skip Vercel Action (using native Vercel Git integration)
-        if: ${{ secrets.VERCEL_TOKEN == '' }}
-        run: echo "VERCEL_TOKEN secret not set; skipping GitHub Action deploy (Vercel GitHub integration handles deployments automatically)."
