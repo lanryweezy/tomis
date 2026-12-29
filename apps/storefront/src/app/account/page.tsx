@@ -1,107 +1,349 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { useCart } from '@/hooks/useCart';
+import { products, formatPrice } from '@/data/products';
+import { useToast } from '@/components/ui/Toast';
 
+type AccountTab = 'wishlist' | 'orders' | 'profile';
 
-import { Button } from '@/components/ui/button';
+interface MemberProfile {
+  name: string;
+  email: string;
+  preferredSize: string;
+  city: string;
+}
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '0.78rem 0.95rem',
+  border: '1px solid var(--border-strong)',
+  backgroundColor: 'var(--bg-card)',
+  color: 'var(--text-primary)',
+  fontSize: '0.88rem',
+  outline: 'none',
+};
 
 export default function AccountPage() {
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { wishlistIds, toggleWishlist, addItem, savedOrders } = useCart();
+  const { toast } = useToast();
+
+  const [activeTab, setActiveTab] = useState<AccountTab>('wishlist');
+  const [profile, setProfile] = useState<MemberProfile | null>(null);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [nameInput, setNameInput] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [preferredSize, setPreferredSize] = useState('M');
+  const [city, setCity] = useState('Lagos');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('tomis-member');
+      if (saved) {
+        const parsed = JSON.parse(saved) as MemberProfile;
+        setProfile(parsed);
+        setPreferredSize(parsed.preferredSize || 'M');
+        setCity(parsed.city || 'Lagos');
+      }
+    } catch {
+      window.localStorage.removeItem('tomis-member');
+    }
+  }, []);
+
+  const wishlistedProducts = products.filter(p => wishlistIds.includes(p.id));
+
+  const handleAuthSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailInput.trim()) return;
+    const displayName = isSignUp && nameInput.trim() ? nameInput.trim() : emailInput.split('@')[0];
+    const nextProfile: MemberProfile = {
+      name: displayName,
+      email: emailInput.trim(),
+      preferredSize,
+      city,
+    };
+    setProfile(nextProfile);
+    window.localStorage.setItem('tomis-member', JSON.stringify(nextProfile));
+    setPasswordInput('');
+    toast(isSignUp ? `Welcome to Tomis, ${displayName}!` : `Signed in as ${displayName}`, 'success');
+  };
+
+  const handleSavePreferences = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile) return;
+    const updated = { ...profile, preferredSize, city };
+    setProfile(updated);
+    window.localStorage.setItem('tomis-member', JSON.stringify(updated));
+    toast('Fit and delivery preferences saved', 'success');
+  };
+
+  const handleSignOut = () => {
+    setProfile(null);
+    window.localStorage.removeItem('tomis-member');
+    toast('Signed out of your Tomis account', 'info');
+  };
 
   return (
-    <div className="min-h-screen">
-      <main className="max-w-md mx-auto px-4 py-16 md:py-24">
-        <div className="text-center mb-8">
-          <img src="/images/brand/wordmark.svg" alt="TOMIS" className="h-6 mx-auto mb-6" />
-          <h1 className="font-display text-3xl text-[var(--color-neutral-ink)] mb-2">
-            {isLogin ? 'WELCOME BACK' : 'JOIN TOMIS'}
-          </h1>
-          <p className="text-sm text-[var(--color-neutral-gray-500)]">
-            {isLogin ? 'Sign in to your account' : 'Create your account'}
-          </p>
-        </div>
-
-        <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
+    <section style={{ padding: 'clamp(2.25rem, 5vw, 4rem) 0 5rem' }}>
+      <div className="container" style={{ maxWidth: '1040px' }}>
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--border)' }}>
           <div>
-            <label htmlFor="email" className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[var(--color-neutral-gray-500)] mb-2">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 border border-[var(--color-neutral-gray-200)] text-sm focus:outline-none focus:border-[var(--color-neutral-ink)] transition-colors"
-              placeholder="your@email.com"
-              autoComplete="email"
-              required
-            />
+            <span className="section-eyebrow">Tomis Member Hub</span>
+            <h1 className="section-title" style={{ fontSize: 'clamp(2rem, 4.5vw, 3rem)' }}>
+              {profile ? `Welcome, ${profile.name}` : 'Your Account'}
+            </h1>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.35rem' }}>
+              Manage saved shirts, track recent orders, and store your preferred Tomis fit.
+            </p>
           </div>
-          <div>
-            <label htmlFor="password" className="block text-[10px] font-medium tracking-[0.2em] uppercase text-[var(--color-neutral-gray-500)] mb-2">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 border border-[var(--color-neutral-gray-200)] text-sm focus:outline-none focus:border-[var(--color-neutral-ink)] transition-colors"
-              placeholder="••••••••"
-              autoComplete="current-password"
-              required
-            />
-          </div>
-
-          {isLogin && (
-            <div className="flex justify-end">
-              <button type="button" className="text-xs text-[var(--color-brand-blue)] underline underline-offset-4 hover:text-[var(--color-brand-navy)] focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2 rounded-sm">
-                Forgot password?
-              </button>
-            </div>
-          )}
-
-          <Button variant="primary" size="lg" fullWidth type="submit">
-            {isLogin ? 'SIGN IN' : 'CREATE ACCOUNT'}
-          </Button>
-        </form>
-
-        <div className="mt-6 pt-6 border-t border-[var(--color-neutral-gray-200)] text-center">
-          <p className="text-sm text-[var(--color-neutral-gray-500)]">
-            {isLogin ? "Don't have an account?" : 'Already have an account?'}
-            <button
-              onClick={() => setIsLogin(!isLogin)}
-              className="ml-2 text-[var(--color-brand-blue)] underline underline-offset-4 hover:text-[var(--color-brand-navy)]"
-            >
-              {isLogin ? 'Create one' : 'Sign in'}
+          {profile && (
+            <button type="button" onClick={handleSignOut} className="btn-secondary">
+              SIGN OUT
             </button>
-          </p>
+          )}
         </div>
 
-        <div className="mt-8">
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[var(--color-neutral-gray-200)]" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-[var(--color-neutral-paper)] px-4 text-[var(--color-neutral-gray-500)]">or</span>
-            </div>
+        {/* Navigation Tabs */}
+        <div role="tablist" aria-label="Account sections" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '2.25rem' }}>
+          {[
+            { id: 'wishlist' as AccountTab, label: `Wishlist (${wishlistedProducts.length})` },
+            { id: 'orders' as AccountTab, label: `Orders (${savedOrders.length})` },
+            { id: 'profile' as AccountTab, label: profile ? 'Profile & Fit' : 'Sign In / Join' },
+          ].map(tab => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  padding: '0.6rem 1.25rem',
+                  border: active ? '1px solid var(--text-primary)' : '1px solid var(--border-strong)',
+                  backgroundColor: active ? 'var(--text-primary)' : 'transparent',
+                  color: active ? 'var(--bg)' : 'var(--text-primary)',
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab 1: Wishlist */}
+        {activeTab === 'wishlist' && (
+          <div>
+            {wishlistedProducts.length === 0 ? (
+              <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', border: '1px solid var(--border)', backgroundColor: 'var(--bg-card)' }}>
+                <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', marginBottom: '0.5rem' }}>No saved shirts yet</p>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+                  Tap the heart icon on any Tomis colourway to build your shortlist.
+                </p>
+                <Link href="/shop" className="btn-accent">BROWSE THE COLLECTION →</Link>
+              </div>
+            ) : (
+              <div className="product-grid">
+                {wishlistedProducts.map(product => {
+                  const v = product.variants[0];
+                  return (
+                    <div key={product.id} style={{ border: '1px solid var(--border)', backgroundColor: 'var(--bg-card)', display: 'flex', flexDirection: 'column' }}>
+                      <Link href={`/products/${product.slug}`} style={{ position: 'relative', aspectRatio: '3 / 4', backgroundColor: 'var(--bg-elevated)', display: 'block', overflow: 'hidden' }}>
+                        <Image src={v.images[0].src} alt={v.images[0].alt} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
+                      </Link>
+                      <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        <p style={{ fontWeight: 600, fontSize: '0.95rem' }}>{product.name} — {v.color}</p>
+                        <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{formatPrice(v.price)}</p>
+                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.35rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              addItem({
+                                variantId: v.id,
+                                productId: product.id,
+                                slug: product.slug,
+                                name: product.name,
+                                color: v.color,
+                                colorCode: v.colorCode,
+                                size: preferredSize || 'M',
+                                price: v.price,
+                                quantity: 1,
+                                image: v.images[0].src,
+                              });
+                              toast(`Added ${v.color} (Size ${preferredSize || 'M'}) to bag`, 'success');
+                            }}
+                            className="btn-accent"
+                            style={{ flex: 1, minHeight: '2.5rem', padding: '0 0.75rem', fontSize: '0.68rem' }}
+                          >
+                            ADD SIZE {preferredSize || 'M'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              toggleWishlist(product.id);
+                              toast(`Removed ${v.color} from Wishlist`, 'info');
+                            }}
+                            aria-label={`Remove ${v.color} from wishlist`}
+                            style={{ padding: '0 0.75rem', border: '1px solid var(--border-strong)', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.8rem' }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
+        )}
 
-          <Button type="button" variant="secondary" size="lg" fullWidth className="mt-6">
-            <svg width="18" height="18" viewBox="0 0 24 24" className="mr-2">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-            </svg>
-            CONTINUE WITH GOOGLE
-          </Button>
-        </div>
-      </main>
-    </div>
+        {/* Tab 2: Orders */}
+        {activeTab === 'orders' && (
+          <div>
+            {savedOrders.length === 0 ? (
+              <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', border: '1px solid var(--border)', backgroundColor: 'var(--bg-card)' }}>
+                <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', marginBottom: '0.5rem' }}>No orders placed yet</p>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+                  Orders completed during checkout appear here automatically with live reference tracking.
+                </p>
+                <Link href="/shop" className="btn-accent">START SHOPPING →</Link>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                {savedOrders.map(order => (
+                  <div key={order.orderNumber} style={{ padding: '1.5rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border)', marginBottom: '1rem' }}>
+                      <div>
+                        <span style={{ fontSize: '0.68rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                          Order Reference
+                        </span>
+                        <p style={{ fontWeight: 700, fontSize: '1rem' }}>{order.orderNumber}</p>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <span style={{ padding: '0.28rem 0.7rem', backgroundColor: 'var(--color-success)', color: '#FFFFFF', fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+                          {order.status}
+                        </span>
+                        <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.35rem' }}>
+                          {order.deliveryMethod} · {order.estimatedDays}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginBottom: '1rem' }}>
+                      {order.items.map(item => (
+                        <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
+                          <span>{item.color} {item.name} (Size {item.size}) × {item.quantity}</span>
+                          <span style={{ fontWeight: 600 }}>{formatPrice(item.price * item.quantity)}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.85rem', borderTop: '1px solid var(--border)', fontWeight: 700 }}>
+                      <span>Delivering to {order.shippingCity}, {order.shippingState}</span>
+                      <span>Total: {formatPrice(order.total)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tab 3: Profile / Sign In */}
+        {activeTab === 'profile' && (
+          <div style={{ maxWidth: '480px', padding: 'clamp(1.5rem, 4vw, 2.25rem)', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)' }}>
+            {profile ? (
+              <form onSubmit={handleSavePreferences} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+                <div>
+                  <span className="section-eyebrow">Member Profile</span>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem' }}>{profile.name}</h2>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>{profile.email}</p>
+                </div>
+
+                <div>
+                  <label htmlFor="pref-size" style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.45rem' }}>
+                    Preferred Shirt Size
+                  </label>
+                  <select id="pref-size" value={preferredSize} onChange={e => setPreferredSize(e.target.value)} style={inputStyle}>
+                    {['S', 'M', 'L', 'XL', 'XXL'].map(sz => <option key={sz} value={sz}>Size {sz}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="pref-city" style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.45rem' }}>
+                    Default Delivery City
+                  </label>
+                  <input id="pref-city" type="text" value={city} onChange={e => setCity(e.target.value)} style={inputStyle} />
+                </div>
+
+                <button type="submit" className="btn-accent" style={{ width: '100%' }}>
+                  SAVE PREFERENCES
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
+                  <span className="font-display" style={{ fontSize: '1.75rem', fontStyle: 'italic' }}>Tomis</span>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.65rem', marginTop: '0.5rem' }}>
+                    {isSignUp ? 'Create Your Account' : 'Welcome Back'}
+                  </h2>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                    Save your favourite size, delivery city, and wishlist.
+                  </p>
+                </div>
+
+                {isSignUp && (
+                  <div>
+                    <label htmlFor="member-name" style={{ display: 'block', fontSize: '0.66rem', fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.45rem' }}>
+                      Full Name
+                    </label>
+                    <input id="member-name" type="text" required value={nameInput} onChange={e => setNameInput(e.target.value)} placeholder="Tomiwa Adeyemi" style={inputStyle} />
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="member-email" style={{ display: 'block', fontSize: '0.66rem', fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.45rem' }}>
+                    Email Address
+                  </label>
+                  <input id="member-email" type="email" required autoComplete="email" value={emailInput} onChange={e => setEmailInput(e.target.value)} placeholder="you@example.com" style={inputStyle} />
+                </div>
+
+                <div>
+                  <label htmlFor="member-password" style={{ display: 'block', fontSize: '0.66rem', fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.45rem' }}>
+                    Password
+                  </label>
+                  <input id="member-password" type="password" required minLength={6} autoComplete={isSignUp ? 'new-password' : 'current-password'} value={passwordInput} onChange={e => setPasswordInput(e.target.value)} placeholder="••••••••" style={inputStyle} />
+                </div>
+
+                <button type="submit" className="btn-accent" style={{ width: '100%' }}>
+                  {isSignUp ? 'CREATE ACCOUNT →' : 'SIGN IN →'}
+                </button>
+
+                <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-secondary)', paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
+                  {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+                  <button
+                    type="button"
+                    onClick={() => setIsSignUp(prev => !prev)}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer' }}
+                  >
+                    {isSignUp ? 'Sign in' : 'Join Tomis'}
+                  </button>
+                </p>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

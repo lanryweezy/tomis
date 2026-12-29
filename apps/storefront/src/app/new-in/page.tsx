@@ -2,58 +2,63 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import Image from 'next/image';
-import { Text } from '@astryxdesign/core/Text';
-import { Section } from '@astryxdesign/core/Section';
-import { Grid } from '@astryxdesign/core/Grid';
-import { Badge } from '@astryxdesign/core/Badge';
-import { Stack } from '@astryxdesign/core/Stack';
-import { ClickableCard } from '@astryxdesign/core/ClickableCard';
-import { stagger } from '@/lib/animations';
-import { products, formatPrice } from '@/data/products';
-import { Theme } from '@astryxdesign/core/theme';
-import { neutralTheme } from '@astryxdesign/theme-neutral/built';
-import '@astryxdesign/theme-neutral/theme.css';
+import { products } from '@/data/products';
+import { StoreProductCard } from '@/components/StoreProductCard';
 
 export default function NewInPage() {
-  const newProducts = products.slice(0, 6);
+  const curatedSlugs = [
+    'half-collar-shirt-black',
+    'half-collar-shirt-navy',
+    'half-collar-shirt-terracotta',
+    'half-collar-shirt-burgundy',
+    'half-collar-shirt-sage',
+    'half-collar-shirt-sky',
+    'half-collar-shirt-lavender',
+    'half-collar-shirt-cream',
+  ];
+  const editProducts = curatedSlugs
+    .map(slug => products.find(p => p.slug === slug))
+    .filter((p): p is (typeof products)[number] => Boolean(p));
 
   return (
     <>
-      <Theme theme={neutralTheme} mode="dark">
-        <Section variant="section" style={{ padding: '5rem 0' }}>
-          <Stack gap={3} align="center" style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 clamp(1.5rem, 5vw, 4rem)', textAlign: 'center' }}>
-            <Badge label="Signature Edit" />
-            <Text type="display-1" style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(3rem, 6vw, 4.5rem)', lineHeight: 0.9 }}>THE EDIT</Text>
-            <Text type="body" color="secondary">A curated edit of signature colours from the Tomis collection.</Text>
-          </Stack>
-        </Section>
-      </Theme>
+      <section style={{ backgroundColor: 'var(--obsidian)', color: 'var(--obsidian-text)', padding: 'clamp(3rem, 7vw, 4.75rem) 0' }}>
+        <div className="container" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem' }}>
+          <span style={{ fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.26em', textTransform: 'uppercase', color: '#8FB2FF' }}>
+            CURATED SEASONAL EDIT
+          </span>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.6rem, 6vw, 4.5rem)', lineHeight: 0.94, color: '#FFFFFF' }}>
+            NEW IN · THE EDIT
+          </h1>
+          <p style={{ color: 'var(--obsidian-muted)', maxWidth: '500px', fontSize: '0.95rem' }}>
+            Our most-requested colourways of the season, photographed in Lagos and ready to ship nationwide.
+          </p>
+        </div>
+      </section>
 
-      <Section variant="section" className="section-spacing">
-        <Stack style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 clamp(1.5rem, 5vw, 4rem)' }}>
-          <Grid columns={{ minWidth: 280 }} gap={6}>
-            {newProducts.map((product, index) => {
-              const variant = product.variants[0];
-              const img = variant.images.find(i => i.type === 'product');
-              return (
-                <motion.div key={product.id} {...stagger} transition={{ duration: 0.6, delay: index * 0.1 }}>
-                  <Link href={`/products/${product.slug}`} style={{ textDecoration: 'none' }}>
-                    <ClickableCard label={product.name}>
-                      <Stack style={{ aspectRatio: '3/4', backgroundColor: 'var(--bg-elevated)', overflow: 'hidden', position: 'relative', marginBottom: '1rem' }}>
-                        <Image src={img?.src || variant.images[0]?.src} alt={`${variant.color} ${product.name}`} fill sizes="(max-width: 768px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
-                      </Stack>
-                      <Text type="label" color="secondary">{variant.color}</Text>
-                      <Text type="body" weight="medium">{product.name}</Text>
-                      <Text type="body">{formatPrice(variant.price)}</Text>
-                    </ClickableCard>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </Grid>
-        </Stack>
-      </Section>
+      <section className="section-spacing">
+        <div className="container">
+          <div className="product-grid">
+            {editProducts.map((product, index) => (
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.45, delay: Math.min(index * 0.05, 0.25) }}
+              >
+                <StoreProductCard product={product} priority={index < 4} />
+              </motion.div>
+            ))}
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: '3.25rem' }}>
+            <Link href="/shop" className="btn-secondary">
+              VIEW ALL {products.length} COLOURS →
+            </Link>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

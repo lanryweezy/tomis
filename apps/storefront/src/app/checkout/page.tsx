@@ -4,16 +4,13 @@ import { useState, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '@astryxdesign/core/Button';
-import { Text } from '@astryxdesign/core/Text';
-import { Section } from '@astryxdesign/core/Section';
-import { Stack } from '@astryxdesign/core/Stack';
-import { Grid } from '@astryxdesign/core/Grid';
-
-import { Badge } from '@astryxdesign/core/Badge';
-import { useCart } from '@/hooks/useCart';
+import { useCart, CartItem } from '@/hooks/useCart';
+import { formatPrice } from '@/data/products';
+import { nigerianStates } from '@/data/constants';
+import { useToast } from '@/components/ui/Toast';
 
 type Step = 'address' | 'delivery' | 'payment' | 'confirmation';
+type PaymentMethod = 'paystack' | 'bank-transfer' | 'pay-on-delivery';
 
 interface Address {
   firstName: string;
@@ -36,72 +33,103 @@ interface DeliveryOption {
 }
 
 const deliveryOptions: DeliveryOption[] = [
-  { id: 'lagos-standard', name: 'Lagos Standard', description: 'Lagos mainland delivery', price: 0, estimatedDays: '1-2 working days' },
-  { id: 'lagos-express', name: 'Lagos Express', description: 'Same-day delivery (orders before 2pm)', price: 2000, estimatedDays: 'Same day' },
-  { id: 'nationwide', name: 'Nationwide', description: 'Delivery across Nigeria', price: 2500, estimatedDays: '3-5 working days' },
-  { id: 'nationwide-express', name: 'Nationwide Express', description: 'Priority nationwide delivery', price: 5000, estimatedDays: '1-2 working days' },
+  { id: 'lagos-standard', name: 'Lagos Standard', description: 'Mainland & Island courier delivery', price: 1500, estimatedDays: '1–2 working days' },
+  { id: 'lagos-express', name: 'Lagos Same-Day Express', description: 'Same-day dispatch for orders placed before 2pm', price: 3000, estimatedDays: 'Same day' },
+  { id: 'nationwide', name: 'Nationwide Standard', description: 'Tracked courier delivery across Nigeria', price: 2500, estimatedDays: '2–5 working days' },
+  { id: 'nationwide-express', name: 'Nationwide Priority Air', description: 'Priority air courier to major cities', price: 5000, estimatedDays: '1–2 working days' },
 ];
 
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '0.78rem 0.95rem',
+  border: '1px solid var(--border-strong)',
+  backgroundColor: 'var(--bg-card)',
+  color: 'var(--text-primary)',
+  fontSize: '0.88rem',
+  outline: 'none',
+};
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: '0.66rem',
+  fontWeight: 600,
+  letterSpacing: '0.14em',
+  textTransform: 'uppercase',
+  color: 'var(--text-secondary)',
+  marginBottom: '0.45rem',
+};
+
 export default function CheckoutPage() {
+  const { items: cartItems, subtotal, clearCart, saveOrder } = useCart();
+  const { toast } = useToast();
+
   const [step, setStep] = useState<Step>('address');
   const [address, setAddress] = useState<Address>({
-    firstName: '', lastName: '', email: '', phone: '',
-    address1: '', address2: '', city: '', state: '', country: 'Nigeria',
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    address1: '',
+    address2: '',
+    city: '',
+    state: 'Lagos',
+    country: 'Nigeria',
   });
   const [selectedDelivery, setSelectedDelivery] = useState('lagos-standard');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('paystack');
   const [promoCode, setPromoCode] = useState('');
-  const [promoDiscount, setPromoDiscount] = useState(0);
+  const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [orderNumber, setOrderNumber] = useState('');
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const { items: cartItems, subtotal } = useCart();
 
-  // ⚡ Bolt Optimization: Memoize checkout totals
-  // Impact: Prevents recalculating totals on every keystroke during address/promo input
-  const { deliveryCost, freeShipping, actualShipping, total } = useMemo(() => {
-    const cost = deliveryOptions.find(d => d.id === selectedDelivery)?.price || 0;
-    const isFree = subtotal >= 50000;
-    const actual = isFree ? 0 : cost;
+  // Snapshot confirmed order before clearing cart
+  const [confirmedReceipt, setConfirmedReceipt] = useState<{
+    orderNumber: string;
+    total: number;
+    estimatedDays: string;
+    items: CartItem[];
+    email: string;
+  } | null>(null);
+
+  const { freeShipping, actualShipping, promoDiscount, total } = useMemo(() => {
+    const selectedOption = deliveryOptions.find(d => d.id === selectedDelivery);
+    const baseCost = selectedOption?.price ?? 0;
+    const isFreeEligible = subtotal >= 50000 && (selectedDelivery === 'lagos-standard' || selectedDelivery === 'nationwide');
+    const shipping = isFreeEligible ? 0 : baseCost;
+    const discount = appliedPromo === 'TOMIS10' ? Math.round(subtotal * 0.1) : 0;
     return {
-      deliveryCost: cost,
-      freeShipping: isFree,
-      actualShipping: actual,
-      total: subtotal + actual - promoDiscount
+      freeShipping: subtotal >= 50000,
+      actualShipping: shipping,
+      promoDiscount: discount,
+      total: Math.max(0, subtotal + shipping - discount),
     };
-  }, [selectedDelivery, subtotal, promoDiscount]);
+  }, [selectedDelivery, subtotal, appliedPromo]);
 
-  const handleAddressSubmit = () => {
-    if (address.firstName && address.lastName && address.email && address.phone && address.address1 && address.city && address.state) {
-      setStep('delivery');
-    }
-  };
-
-  const handleDeliverySubmit = () => {
-    setStep('payment');
-  };
-
-  const handlePromoApply = () => {
-    const normalizedCode = promoCode.trim().toUpperCase();
-    setPromoCode(normalizedCode);
-    if (normalizedCode === 'TOMIS10') {
-      setPromoDiscount(Math.round(subtotal * 0.1));
-      setPromoMessage('10% discount applied.');
+  const handlePromoApply = (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalized = promoCode.trim().toUpperCase();
+    setPromoCode(normalized);
+    if (normalized === 'TOMIS10') {
+      setAppliedPromo('TOMIS10');
+      setPromoMessage('TOMIS10 applied — 10% off your order!');
+      toast('10% discount applied with TOMIS10', 'success');
     } else {
-      setPromoDiscount(0);
-      setPromoMessage('That code is not valid.');
+      setAppliedPromo(null);
+      setPromoMessage('Code not recognized. Try TOMIS10 for 10% off.');
     }
   };
 
-  const handlePayment = async () => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (cartItems.length === 0) {
-      setPaymentError('Your bag is empty. Return to the shop to add an item before checkout.');
+      setPaymentError('Your bag is empty. Add a shirt before placing your order.');
       return;
     }
     setPaymentError(null);
     setIsProcessing(true);
+
     try {
-      // First create the order
       const orderRes = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -112,36 +140,51 @@ export default function CheckoutPage() {
           shippingAddress: address,
           billingAddress: address,
           shippingCost: actualShipping,
+          promoCode: appliedPromo || undefined,
+          paymentMethod,
         }),
       });
 
       const orderData = await orderRes.json();
-
-      if (!orderRes.ok || !orderData.orderId) {
+      if (!orderRes.ok || !orderData.orderNumber) {
         throw new Error(orderData.error || 'Order could not be created.');
       }
 
-      // Then initialize Flutterwave payment
-      const paymentRes = await fetch('/api/payments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderId: orderData.orderId,
-          email: address.email,
-          name: `${address.firstName} ${address.lastName}`,
-          phone: address.phone,
-        }),
+      const deliveryMeta = deliveryOptions.find(d => d.id === selectedDelivery) || deliveryOptions[0];
+      const snapshotItems = [...cartItems];
+      const confirmedTotal = orderData.total ?? total;
+
+      saveOrder({
+        orderNumber: orderData.orderNumber,
+        createdAt: new Date().toISOString(),
+        status: 'Confirmed',
+        items: snapshotItems,
+        subtotal,
+        shipping: actualShipping,
+        discount: promoDiscount,
+        total: confirmedTotal,
+        deliveryMethod: deliveryMeta.name,
+        estimatedDays: deliveryMeta.estimatedDays,
+        customerEmail: address.email,
+        customerName: `${address.firstName} ${address.lastName}`,
+        shippingCity: address.city,
+        shippingState: address.state,
       });
 
-      const paymentData = await paymentRes.json();
+      setConfirmedReceipt({
+        orderNumber: orderData.orderNumber,
+        total: confirmedTotal,
+        estimatedDays: deliveryMeta.estimatedDays,
+        items: snapshotItems,
+        email: address.email,
+      });
 
-      if (!paymentRes.ok || !paymentData.authorizationUrl) {
-        throw new Error(paymentData.error || 'Payment could not be initialized. Please try again.');
-      }
-
-      window.location.href = paymentData.authorizationUrl;
+      clearCart();
+      setStep('confirmation');
+      toast(`Order ${orderData.orderNumber} confirmed!`, 'success');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-      setPaymentError(error instanceof Error ? error.message : 'Payment could not be initialized. Please try again.');
+      setPaymentError(error instanceof Error ? error.message : 'Unable to complete order. Please try again.');
     } finally {
       setIsProcessing(false);
     }
@@ -153,310 +196,432 @@ export default function CheckoutPage() {
     { id: 'payment', label: 'Payment', number: 3 },
   ];
 
+  // Empty cart guard before confirmation
+  if (cartItems.length === 0 && step !== 'confirmation') {
+    return (
+      <section style={{ padding: '5rem 0' }}>
+        <div className="container" style={{ maxWidth: '540px', textAlign: 'center' }}>
+          <span className="section-eyebrow">Checkout</span>
+          <h1 className="section-title" style={{ fontSize: '2.25rem', marginBottom: '0.85rem' }}>Your bag is empty</h1>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', fontSize: '0.94rem' }}>
+            Add your favourite Half-Collar colourways to your bag before proceeding to checkout.
+          </p>
+          <Link href="/shop" className="btn-accent">EXPLORE THE COLLECTION →</Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <div>
-      <Section style={{ padding: '2rem 0' }}>
-        <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '0 1.5rem' }}>
-          {/* Breadcrumb */}
-                      <nav style={{ marginBottom: '2rem' }} aria-label="Checkout navigation">
-            <Link href="/cart" className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textDecoration: 'none' }}>← Back to bag</Link>
-
+    <section style={{ padding: 'clamp(2.5rem, 5vw, 3.75rem) 0 5rem' }}>
+      <div className="container" style={{ maxWidth: '1120px' }}>
+        {step !== 'confirmation' && (
+          <nav aria-label="Checkout navigation" style={{ marginBottom: '1.75rem' }}>
+            <Link href="/cart" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', textDecoration: 'none', fontWeight: 500 }}>
+              ← Back to Bag
+            </Link>
           </nav>
+        )}
 
-          {/* ⚡ Bolt Optimization: Memoize the current step index to prevent O(N^2) recalculations in the map loop */}
-          {/* Progress Steps */}
-          {step !== 'confirmation' && (() => {
-            const currentStepIndex = steps.findIndex(x => x.id === step);
-            return (
-            <ol aria-label="Checkout Progress" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', justifyContent: 'center', gap: '2rem', marginBottom: '3rem' }}>
-              {steps.map((s, idx) => (
-                <li key={s.id} aria-current={step === s.id ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{
-                    width: '2rem', height: '2rem', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: step === s.id || currentStepIndex > idx ? 'var(--text-primary)' : 'var(--bg-elevated)',
-                    color: step === s.id || currentStepIndex > idx ? 'var(--bg)' : 'var(--text-muted)',
-                    fontSize: '0.75rem', fontWeight: 600, transition: 'all 0.3s',
-                  }}>
-                    {currentStepIndex > idx ? '✓' : s.number}
-                  </div>
-                  <Text type="label" color={step === s.id ? 'primary' : 'secondary'}>{s.label}</Text>
-                </li>
-              ))}
+        {/* Step Indicator */}
+        {step !== 'confirmation' && (() => {
+          const currentIdx = steps.findIndex(s => s.id === step);
+          return (
+            <ol
+              aria-label="Checkout Progress"
+              style={{ listStyle: 'none', display: 'flex', justifyContent: 'center', gap: 'clamp(1rem, 4vw, 2.5rem)', marginBottom: '2.75rem', flexWrap: 'wrap' }}
+            >
+              {steps.map((s, idx) => {
+                const completed = currentIdx > idx;
+                const active = step === s.id;
+                return (
+                  <li key={s.id} aria-current={active ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    <span
+                      style={{
+                        width: '2rem',
+                        height: '2rem',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: active || completed ? 'var(--text-primary)' : 'var(--bg-elevated)',
+                        color: active || completed ? 'var(--bg)' : 'var(--text-muted)',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {completed ? '✓' : s.number}
+                    </span>
+                    <span style={{ fontSize: '0.78rem', fontWeight: active ? 600 : 400, color: active ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+                      {s.label}
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
-          )})()}
+          );
+        })()}
 
-          <Grid columns={step === 'confirmation' ? 1 : 2} gap={10} className="checkout-layout">
-            {/* Left: Form */}
+        {step === 'confirmation' && confirmedReceipt ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            style={{ maxWidth: '620px', margin: '0 auto', textAlign: 'center', padding: 'clamp(2rem, 5vw, 3rem)', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)' }}
+          >
+            <div
+              style={{
+                width: '4.5rem',
+                height: '4.5rem',
+                borderRadius: '50%',
+                backgroundColor: 'var(--color-success)',
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 1.5rem',
+              }}
+            >
+              <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
+            </div>
+            <span className="section-eyebrow">Order Confirmed</span>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 2.75rem)', marginBottom: '0.65rem' }}>
+              Thank You, {address.firstName || 'Guest'}
+            </h1>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem', marginBottom: '2rem' }}>
+              Your Tomis order is confirmed. A confirmation receipt has been prepared for <strong>{confirmedReceipt.email}</strong>.
+            </p>
+
+            <div style={{ padding: '1.25rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg)', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '2rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Order Reference</span>
+                <strong style={{ letterSpacing: '0.08em' }}>{confirmedReceipt.orderNumber}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Estimated Delivery</span>
+                <span>{confirmedReceipt.estimatedDays}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Destination</span>
+                <span>{address.city}, {address.state}</span>
+              </div>
+              <div style={{ height: '1px', backgroundColor: 'var(--border)' }} />
+              {confirmedReceipt.items.map(item => (
+                <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem' }}>
+                  <span>{item.color} {item.name} ({item.size}) × {item.quantity}</span>
+                  <span>{formatPrice(item.price * item.quantity)}</span>
+                </div>
+              ))}
+              <div style={{ height: '1px', backgroundColor: 'var(--border)' }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1rem' }}>
+                <span>Total Paid</span>
+                <span>{formatPrice(confirmedReceipt.total)}</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Link href="/account" className="btn-accent">VIEW ORDER IN ACCOUNT →</Link>
+              <Link href="/shop" className="btn-secondary">CONTINUE SHOPPING</Link>
+            </div>
+          </motion.div>
+        ) : (
+          <div className="checkout-layout">
+            {/* Left Step Form */}
             <div>
               <AnimatePresence mode="wait">
                 {step === 'address' && (
-                  <motion.div key="address" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
-                    <form onSubmit={(e) => { e.preventDefault(); handleAddressSubmit(); }}>
-                      <Stack gap={6}>
-                        <div>
-                          <Badge label="Step 1" />
-                          <h2 style={{ fontFamily: 'var(--font-dm-serif), var(--font-display)', fontSize: '1.75rem', marginTop: '0.5rem' }}>Delivery Address</h2>
-                        </div>
+                  <motion.form
+                    key="address"
+                    initial={{ opacity: 0, x: -14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 14 }}
+                    onSubmit={e => { e.preventDefault(); setStep('delivery'); }}
+                    style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
+                  >
+                    <div>
+                      <span className="section-eyebrow">Step 1 of 3</span>
+                      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem' }}>Delivery Details</h1>
+                    </div>
 
-                        <Grid columns={2} gap={4} className="checkout-fields">
-                          <div>
-                            <label htmlFor="firstName" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>First Name *</label>
-                            <input id="firstName" name="firstName" autoComplete="given-name" type="text" value={address.firstName} required onChange={e => setAddress({ ...address, firstName: e.target.value })} className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }} />
-                          </div>
-                          <div>
-                            <label htmlFor="lastName" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Last Name *</label>
-                            <input id="lastName" name="lastName" autoComplete="family-name" type="text" value={address.lastName} required onChange={e => setAddress({ ...address, lastName: e.target.value })} className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }} />
-                          </div>
-                        </Grid>
+                    <div className="checkout-fields">
+                      <div>
+                        <label htmlFor="firstName" style={labelStyle}>First Name *</label>
+                        <input id="firstName" name="firstName" autoComplete="given-name" required value={address.firstName} onChange={e => setAddress({ ...address, firstName: e.target.value })} style={inputStyle} />
+                      </div>
+                      <div>
+                        <label htmlFor="lastName" style={labelStyle}>Last Name *</label>
+                        <input id="lastName" name="lastName" autoComplete="family-name" required value={address.lastName} onChange={e => setAddress({ ...address, lastName: e.target.value })} style={inputStyle} />
+                      </div>
+                    </div>
 
-                        <div>
-                          <label htmlFor="email" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Email *</label>
-                          <input id="email" name="email" autoComplete="email" type="email" value={address.email} required onChange={e => setAddress({ ...address, email: e.target.value })} className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }} />
-                        </div>
+                    <div className="checkout-fields">
+                      <div>
+                        <label htmlFor="email" style={labelStyle}>Email *</label>
+                        <input id="email" name="email" type="email" autoComplete="email" required value={address.email} onChange={e => setAddress({ ...address, email: e.target.value })} placeholder="you@example.com" style={inputStyle} />
+                      </div>
+                      <div>
+                        <label htmlFor="phone" style={labelStyle}>Phone Number *</label>
+                        <input id="phone" name="phone" type="tel" autoComplete="tel" required value={address.phone} onChange={e => setAddress({ ...address, phone: e.target.value })} placeholder="+234 800 000 0000" style={inputStyle} />
+                      </div>
+                    </div>
 
-                        <div>
-                          <label htmlFor="phone" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Phone *</label>
-                          <input id="phone" name="phone" autoComplete="tel" type="tel" value={address.phone} required onChange={e => setAddress({ ...address, phone: e.target.value })} placeholder="+234" className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }} />
-                        </div>
+                    <div>
+                      <label htmlFor="address1" style={labelStyle}>Street Address *</label>
+                      <input id="address1" name="address1" autoComplete="street-address" required value={address.address1} onChange={e => setAddress({ ...address, address1: e.target.value })} placeholder="House number and street name" style={inputStyle} />
+                    </div>
 
-                        <div>
-                          <label htmlFor="address1" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Address *</label>
-                          <input id="address1" name="address1" autoComplete="street-address" type="text" value={address.address1} required onChange={e => setAddress({ ...address, address1: e.target.value })} placeholder="Street address" className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }} />
-                        </div>
+                    <div>
+                      <label htmlFor="address2" style={labelStyle}>Apartment, Estate, or Landmark (Optional)</label>
+                      <input id="address2" name="address2" autoComplete="address-line2" value={address.address2} onChange={e => setAddress({ ...address, address2: e.target.value })} placeholder="e.g. Victoria Island, Lekki Phase 1" style={inputStyle} />
+                    </div>
 
-                        <div>
-                          <label htmlFor="address2" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Apartment, suite, etc. (optional)</label>
-                          <input id="address2" name="address2" autoComplete="address-line2" type="text" value={address.address2} onChange={e => setAddress({ ...address, address2: e.target.value })} placeholder="Apartment, suite, etc. (optional)" className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }} />
-                        </div>
+                    <div className="checkout-fields">
+                      <div>
+                        <label htmlFor="city" style={labelStyle}>City / LGA *</label>
+                        <input id="city" name="city" autoComplete="address-level2" required value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} placeholder="e.g. Lagos, Ikeja, Abuja" style={inputStyle} />
+                      </div>
+                      <div>
+                        <label htmlFor="state" style={labelStyle}>State *</label>
+                        <select id="state" name="state" autoComplete="address-level1" required value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} style={inputStyle}>
+                          <option value="">Select state</option>
+                          {nigerianStates.map(s => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </div>
+                    </div>
 
-                        <Grid columns={2} gap={4} className="checkout-fields">
-                          <div>
-                            <label htmlFor="city" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>City *</label>
-                            <input id="city" name="city" autoComplete="address-level2" type="text" value={address.city} required onChange={e => setAddress({ ...address, city: e.target.value })} className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }} />
-                          </div>
-                          <div>
-                            <label htmlFor="state" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>State *</label>
-                            <select id="state" name="state" autoComplete="address-level1" value={address.state} required onChange={e => setAddress({ ...address, state: e.target.value })} className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ width: '100%', padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }}>
-                              <option value="">Select state</option>
-                              {['Lagos', 'Abuja', 'Ogun', 'Oyo', 'Rivers', 'Kano', 'Edo', 'Delta', 'Anambra', 'Enugu'].map(s => (
-                                <option key={s} value={s}>{s}</option>
-                              ))}
-                            </select>
-                          </div>
-                        </Grid>
-
-                        <Button label="CONTINUE TO DELIVERY →" width="100%" type="submit" />
-                      </Stack>
-                    </form>
-                  </motion.div>
+                    <button type="submit" className="btn-accent" style={{ width: '100%', marginTop: '0.5rem' }}>
+                      CONTINUE TO DELIVERY →
+                    </button>
+                  </motion.form>
                 )}
 
                 {step === 'delivery' && (
-                  <motion.div key="delivery" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
-                    <form onSubmit={(e) => { e.preventDefault(); handleDeliverySubmit(); }}>
-                      <Stack gap={6}>
-                        <div>
-                          <Badge label="Step 2" />
-                          <h2 style={{ fontFamily: 'var(--font-dm-serif), var(--font-display)', fontSize: '1.75rem', marginTop: '0.5rem' }}>Delivery Method</h2>
-                        </div>
+                  <motion.form
+                    key="delivery"
+                    initial={{ opacity: 0, x: -14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 14 }}
+                    onSubmit={e => { e.preventDefault(); setStep('payment'); }}
+                    style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
+                  >
+                    <div>
+                      <span className="section-eyebrow">Step 2 of 3</span>
+                      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem' }}>Delivery Method</h1>
+                    </div>
 
-                        <div role="radiogroup" aria-label="Delivery Method">
-                          <Stack gap={3}>
-                            {deliveryOptions.map(option => (
-                              <button
-                                type="button"
-                                role="radio"
-                                key={option.id}
-                                onClick={() => setSelectedDelivery(option.id)}
-                                className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2"
+                    <div role="radiogroup" aria-label="Delivery Method" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      {deliveryOptions.map(option => {
+                        const isFreeHere = freeShipping && (option.id === 'lagos-standard' || option.id === 'nationwide');
+                        const selected = selectedDelivery === option.id;
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => setSelectedDelivery(option.id)}
+                            style={{
+                              width: '100%',
+                              padding: '1.1rem 1.25rem',
+                              border: selected ? '2px solid var(--text-primary)' : '1px solid var(--border-strong)',
+                              backgroundColor: selected ? 'var(--bg-elevated)' : 'var(--bg-card)',
+                              color: 'var(--text-primary)',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: '1rem',
+                            }}
+                          >
+                            <div>
+                              <p style={{ fontWeight: 600, fontSize: '0.94rem' }}>{option.name}</p>
+                              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{option.description}</p>
+                            </div>
+                            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                              <p style={{ fontWeight: 700, fontSize: '0.92rem', color: isFreeHere ? 'var(--color-success)' : 'var(--text-primary)' }}>
+                                {isFreeHere ? 'FREE' : formatPrice(option.price)}
+                              </p>
+                              <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{option.estimatedDays}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                                aria-checked={selectedDelivery === option.id}
-                                style={{
-                                width: '100%', padding: '1rem', border: '1px solid',
-                                borderColor: selectedDelivery === option.id ? 'var(--text-primary)' : 'var(--border-strong)',
-                                backgroundColor: selectedDelivery === option.id ? 'var(--bg-elevated)' : 'var(--bg)',
-                                cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s',
-                              }}
-                            >
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Stack gap={1}>
-                                  <Text type="body" weight="medium">{option.name}</Text>
-                                  <Text type="supporting" color="secondary">{option.description}</Text>
-                                </Stack>
-                                <Stack gap={1} style={{ textAlign: 'right' }}>
-                                  <Text type="body" weight="medium">
-                                    {option.price === 0 ? 'FREE' : `₦${option.price.toLocaleString('en-NG')}`}
-                                  </Text>
-                                  <Text type="supporting" color="secondary">{option.estimatedDays}</Text>
-                                </Stack>
-                                </div>
-                              </button>
-                            ))}
-                          </Stack>
-                        </div>
+                    {freeShipping && (
+                      <div style={{ padding: '0.8rem 1rem', backgroundColor: 'var(--bg-elevated)', borderLeft: '3px solid var(--color-success)', fontSize: '0.82rem' }}>
+                        ✓ Free standard shipping unlocked on orders over ₦50,000.
+                      </div>
+                    )}
 
-                        {freeShipping && (
-                          <div style={{ padding: '0.75rem', backgroundColor: 'var(--bg-elevated)', textAlign: 'center' }}>
-                              <Text type="supporting" color="accent">Free shipping on orders over ₦50,000</Text>
-                          </div>
-                        )}
-
-                        <Stack direction="horizontal" gap={4}>
-                          <Button label="← BACK" variant="secondary" onClick={() => setStep('address')} type="button" />
-                          <Button label="CONTINUE TO PAYMENT →" width="100%" type="submit" />
-                        </Stack>
-                      </Stack>
-                    </form>
-                  </motion.div>
+                    <div style={{ display: 'flex', gap: '0.85rem', marginTop: '0.5rem' }}>
+                      <button type="button" onClick={() => setStep('address')} className="btn-secondary">← BACK</button>
+                      <button type="submit" className="btn-accent" style={{ flex: 1 }}>CONTINUE TO PAYMENT →</button>
+                    </div>
+                  </motion.form>
                 )}
 
                 {step === 'payment' && (
-                  <motion.div key="payment" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
-                    <Stack gap={6}>
-                      <div>
-                        <Badge label="Step 3" />
-                        <h2 style={{ fontFamily: 'var(--font-dm-serif), var(--font-display)', fontSize: '1.75rem', marginTop: '0.5rem' }}>Payment</h2>
-                      </div>
+                  <motion.div
+                    key="payment"
+                    initial={{ opacity: 0, x: -14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 14 }}
+                    style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem' }}
+                  >
+                    <div>
+                      <span className="section-eyebrow">Step 3 of 3</span>
+                      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem' }}>Payment & Review</h1>
+                    </div>
 
-                      {/* Order Summary */}
-                      <div style={{ padding: '1.5rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg)' }}>
-                        <Text type="label" color="secondary" style={{ marginBottom: '1rem', display: 'block' }}>Order Summary</Text>
-                        {cartItems.map(item => (
-                          <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                            <Text type="body">{item.name} ({item.color}, {item.size}) × {item.quantity}</Text>
-                            <Text type="body">₦{(item.price * item.quantity).toLocaleString('en-NG')}</Text>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Promo Code */}
-                      <div>
-                        <label htmlFor="promoCode" style={{ display: 'block', fontSize: '0.65rem', fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Promo Code</label>
-                        <form onSubmit={(e) => { e.preventDefault(); handlePromoApply(); }} style={{ display: 'flex', gap: '0.5rem' }}>
-                          <input id="promoCode" name="promoCode" autoComplete="off" type="text" value={promoCode} onChange={e => setPromoCode(e.target.value)} placeholder="Enter code" aria-invalid={promoDiscount === 0 && promoMessage ? 'true' : 'false'} aria-describedby={promoMessage ? "promo-message" : undefined} className="focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]" style={{ flex: 1, padding: '0.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)', fontSize: '0.875rem', outline: 'none' }} />
-                          <Button label="APPLY" variant="secondary" aria-label="Apply promo code" type="submit" isDisabled={!promoCode.trim()} />
-                        </form>
-                        {promoMessage && <p id="promo-message" role="status" style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: promoDiscount > 0 ? 'var(--accent)' : 'var(--color-error, #b91c1c)' }}>{promoMessage}</p>}
-                      </div>
-
-                      {/* Delivery Address Summary */}
-                      <div style={{ padding: '1rem', backgroundColor: 'var(--bg-elevated)' }}>
-                        <Text type="label" color="secondary" style={{ marginBottom: '0.5rem', display: 'block' }}>Delivering to</Text>
-                        <Text type="body">{address.firstName} {address.lastName}</Text>
-                        <Text type="supporting" color="secondary">{address.address1}, {address.city}, {address.state}</Text>
-                        <Text type="supporting" color="secondary">{address.phone}</Text>
-                      </div>
-
-                      <Button label="← BACK TO DELIVERY" variant="secondary" onClick={() => setStep('delivery')} type="button" />
-
-                      <form onSubmit={(e) => { e.preventDefault(); handlePayment(); }}>
-                        {paymentError && <p role="alert" style={{ color: 'var(--color-error, #b91c1c)', fontSize: '0.875rem', marginBottom: '1rem' }}>{paymentError}</p>}
-                        <Button
-                          label={isProcessing ? 'PROCESSING...' : `PAY ₦${total.toLocaleString('en-NG')} →`}
-                          width="100%"
-                          type="submit"
-                          isDisabled={isProcessing || cartItems.length === 0}
+                    {/* Promo Code */}
+                    <div style={{ padding: '1.15rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg-card)' }}>
+                      <label htmlFor="promoCode" style={labelStyle}>Promo Code (Try TOMIS10)</label>
+                      <form onSubmit={handlePromoApply} style={{ display: 'flex', gap: '0.5rem' }}>
+                        <input
+                          id="promoCode"
+                          type="text"
+                          value={promoCode}
+                          onChange={e => setPromoCode(e.target.value)}
+                          placeholder="Enter code (e.g. TOMIS10)"
+                          style={{ ...inputStyle, flex: 1 }}
                         />
-
-                        <Text type="supporting" color="secondary" style={{ textAlign: 'center', marginTop: '1rem' }}>
-                          Secured by Paystack. Your payment information is encrypted.
-                        </Text>
+                        <button type="submit" className="btn-secondary" disabled={!promoCode.trim()} style={{ minHeight: 'auto', padding: '0 1.25rem' }}>
+                          APPLY
+                        </button>
                       </form>
-                    </Stack>
-                  </motion.div>
-                )}
+                      {promoMessage && (
+                        <p role="status" style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: appliedPromo ? 'var(--color-success)' : 'var(--color-error)', fontWeight: 500 }}>
+                          {promoMessage}
+                        </p>
+                      )}
+                    </div>
 
-                {step === 'confirmation' && (
-                  <motion.div key="confirmation" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ gridColumn: '1 / -1' }}>
-                    <Stack gap={6} style={{ textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
-                      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', damping: 15, stiffness: 200 }} style={{ width: '5rem', height: '5rem', borderRadius: '50%', backgroundColor: 'var(--color-success, #059669)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}>
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2"><path d="M20 6L9 17l-5-5"/></svg>
-                      </motion.div>
+                    {/* Payment Method */}
+                    <div role="radiogroup" aria-label="Payment method" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                      <span style={labelStyle}>Payment Method</span>
+                      {[
+                        { id: 'paystack' as PaymentMethod, title: 'Card & Instant Transfer (Paystack)', desc: 'Visa, Mastercard, Verve, or USSD encrypted checkout' },
+                        { id: 'bank-transfer' as PaymentMethod, title: 'Direct Bank Transfer', desc: 'Instant NGN transfer with automatic verification' },
+                        { id: 'pay-on-delivery' as PaymentMethod, title: 'Pay on Delivery (Lagos)', desc: 'Pay by card or transfer when your courier arrives' },
+                      ].map(m => {
+                        const active = paymentMethod === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => setPaymentMethod(m.id)}
+                            style={{
+                              width: '100%',
+                              padding: '0.95rem 1.15rem',
+                              border: active ? '2px solid var(--text-primary)' : '1px solid var(--border-strong)',
+                              backgroundColor: active ? 'var(--bg-elevated)' : 'var(--bg-card)',
+                              color: 'var(--text-primary)',
+                              textAlign: 'left',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{m.title}</p>
+                            <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>{m.desc}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
 
+                    {/* Shipping Summary */}
+                    <div style={{ padding: '1rem 1.15rem', backgroundColor: 'var(--bg-elevated)', fontSize: '0.84rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
                       <div>
-                        <h2 style={{ fontFamily: 'var(--font-dm-serif), var(--font-display)', fontSize: '2rem', marginBottom: '0.5rem' }}>Order Confirmed!</h2>
-                        <Text type="body" color="secondary">Thank you for your order. We&apos;ll send you a confirmation email shortly.</Text>
+                        <p style={{ fontSize: '0.66rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
+                          Delivering To
+                        </p>
+                        <p style={{ fontWeight: 600 }}>{address.firstName} {address.lastName}</p>
+                        <p style={{ color: 'var(--text-secondary)' }}>{address.address1}, {address.city}, {address.state}</p>
+                        <p style={{ color: 'var(--text-secondary)' }}>{address.phone}</p>
                       </div>
+                      <button type="button" onClick={() => setStep('address')} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}>
+                        Edit
+                      </button>
+                    </div>
 
-                      <div style={{ padding: '1.5rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg)', textAlign: 'left' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                          <Text type="label" color="secondary">Order Number</Text>
-                          <Text type="body" weight="medium">{orderNumber}</Text>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                          <Text type="label" color="secondary">Total</Text>
-                          <Text type="body" weight="medium">₦{total.toLocaleString('en-NG')}</Text>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <Text type="label" color="secondary">Delivery</Text>
-                          <Text type="body">{deliveryOptions.find(d => d.id === selectedDelivery)?.estimatedDays}</Text>
-                        </div>
+                    <form onSubmit={handlePlaceOrder} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                      {paymentError && (
+                        <p role="alert" style={{ color: 'var(--color-error)', fontSize: '0.85rem', fontWeight: 500 }}>
+                          {paymentError}
+                        </p>
+                      )}
+                      <div style={{ display: 'flex', gap: '0.85rem' }}>
+                        <button type="button" onClick={() => setStep('delivery')} className="btn-secondary">← BACK</button>
+                        <button type="submit" disabled={isProcessing} className="btn-accent" style={{ flex: 1 }}>
+                          {isProcessing ? 'CONFIRMING ORDER…' : `COMPLETE ORDER · ${formatPrice(total)} →`}
+                        </button>
                       </div>
-
-                      <Stack gap={3}>
-                        <Link href="/shop"><Button label="CONTINUE SHOPPING" width="100%" /></Link>
-                        <Link href="/"><Button label="BACK TO HOME" variant="secondary" width="100%" /></Link>
-                      </Stack>
-                    </Stack>
+                      <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
+                        256-bit SSL encrypted checkout · 14-day free exchanges included.
+                      </p>
+                    </form>
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
 
-            {/* Right: Order Summary (shown on non-confirmation steps) */}
-            {step !== 'confirmation' && (
-              <div>
-                <div style={{ padding: '1.5rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg)', position: 'sticky', top: '6rem' }}>
-                  <Text type="label" color="secondary" style={{ marginBottom: '1rem', display: 'block' }}>Your Order</Text>
-                  <Link href="/shipping" className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2" style={{ display: 'inline-block', fontSize: '0.75rem', color: 'var(--accent)', textDecoration: 'underline', marginBottom: '1rem' }}>View delivery details</Link>
+            {/* Right Sticky Order Summary */}
+            <aside style={{ padding: '1.5rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)', position: 'sticky', top: '5.5rem' }}>
+              <h2 style={{ fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '1.15rem' }}>
+                Order Summary ({cartItems.reduce((s, i) => s + i.quantity, 0)})
+              </h2>
 
-                  <Stack gap={4}>
-                    {cartItems.map(item => (
-                      <div key={item.id} style={{ display: 'flex', gap: '0.75rem' }}>
-                                                  <div style={{ width: '4rem', height: '5rem', backgroundColor: 'var(--bg-elevated)', overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
-                          <Image src={item.image} alt={`${item.color} ${item.name}`} fill sizes="4rem" style={{ objectFit: 'cover' }} />
-
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <Text type="body" weight="medium" style={{ fontSize: '1.05rem' }}>{item.name}</Text>
-                          <Text type="label" color="secondary" style={{ display: 'block', marginTop: '0.2rem' }}>{item.color} · SIGNATURE EDIT</Text>
-                          <Text type="supporting" color="secondary" style={{ display: 'block', marginTop: '0.15rem' }}>Size {item.size} · {item.quantity} {item.quantity === 1 ? 'shirt' : 'shirts'}</Text>
-                          <Text type="supporting" color="secondary" style={{ display: 'block', marginTop: '0.15rem' }}>Unit price: ₦{item.price.toLocaleString('en-NG')}</Text>
-                          <Text type="body" weight="medium" style={{ display: 'block', marginTop: '0.35rem' }}>Line total: ₦{(item.price * item.quantity).toLocaleString('en-NG')}</Text>
-                        </div>
-                      </div>
-                    ))}
-                  </Stack>
-
-                  <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '1rem 0' }} />
-
-                  <Stack gap={2}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Text type="body" color="secondary">Subtotal</Text>
-                      <Text type="body">₦{subtotal.toLocaleString('en-NG')}</Text>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', marginBottom: '1.25rem' }}>
+                {cartItems.map(item => (
+                  <div key={item.id} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                    <div style={{ width: '3.75rem', height: '4.75rem', backgroundColor: 'var(--bg-elevated)', position: 'relative', flexShrink: 0, overflow: 'hidden' }}>
+                      <Image src={item.image} alt={`${item.color} ${item.name}`} fill sizes="4rem" style={{ objectFit: 'cover' }} />
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Text type="body" color="secondary">Shipping</Text>
-                      <Text type="body">{actualShipping === 0 ? 'FREE' : `₦${actualShipping.toLocaleString('en-NG')}`}</Text>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ fontWeight: 600, fontSize: '0.88rem' }}>{item.name}</p>
+                      <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                        {item.color} · Size {item.size} · Qty {item.quantity}
+                      </p>
                     </div>
-                    {promoDiscount > 0 && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <Text type="body" color="accent">Discount (TOMIS10)</Text>
-                        <Text type="body" color="accent">-₦{promoDiscount.toLocaleString('en-NG')}</Text>
-                      </div>
-                    )}
-                    <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '1rem 0' }} />
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Text type="body" weight="medium">Total</Text>
-                      <Text type="body" weight="medium" style={{ fontSize: '1.125rem' }}>₦{total.toLocaleString('en-NG')}</Text>
-                    </div>
-                  </Stack>
-                </div>
+                    <span style={{ fontWeight: 600, fontSize: '0.86rem' }}>{formatPrice(item.price * item.quantity)}</span>
+                  </div>
+                ))}
               </div>
-            )}
-          </Grid>
-        </div>
-      </Section>
-    </div>
+
+              <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '1rem 0' }} />
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>Subtotal</span>
+                  <span>{formatPrice(subtotal)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>Shipping</span>
+                  <span style={{ color: actualShipping === 0 ? 'var(--color-success)' : 'var(--text-primary)', fontWeight: actualShipping === 0 ? 600 : 400 }}>
+                    {actualShipping === 0 ? 'FREE' : formatPrice(actualShipping)}
+                  </span>
+                </div>
+                {promoDiscount > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-success)', fontWeight: 500 }}>
+                    <span>Promo (TOMIS10)</span>
+                    <span>−{formatPrice(promoDiscount)}</span>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '1rem 0' }} />
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <span style={{ fontWeight: 600 }}>Total</span>
+                <span style={{ fontSize: '1.3rem', fontWeight: 700 }}>{formatPrice(total)}</span>
+              </div>
+            </aside>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect, createContext, useContext, useCallback, useMemo } from 'react';
+import { useState, createContext, useContext, useCallback, useMemo } from 'react';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -22,14 +22,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const toast = useCallback((message: string, type: ToastType = 'success') => {
-    const id = Date.now().toString();
-    setToasts(prev => [...prev, { id, message, type }]);
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts(prev => [...prev.slice(-2), { id, message, type }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3400);
   }, []);
 
-  // ⚡ Bolt Optimization: Memoize the ToastContext value
-  // Impact: Prevents unnecessary cascading re-renders in all components
-  // consuming useToast() whenever the ToastProvider re-renders.
   const value = useMemo(() => ({ toast }), [toast]);
 
   return (
@@ -39,27 +36,54 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         role="region"
         aria-live="polite"
         aria-label="Notifications"
-        style={{ position: 'fixed', bottom: '2rem', left: '50%', transform: 'translateX(-50%)', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}
+        style={{
+          position: 'fixed',
+          bottom: '1.5rem',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 9999,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.5rem',
+          alignItems: 'center',
+          pointerEvents: 'none',
+          maxWidth: 'calc(100vw - 2rem)',
+        }}
       >
         <AnimatePresence>
           {toasts.map(t => (
             <motion.div
               key={t.id}
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+              exit={{ opacity: 0, y: -8, scale: 0.96 }}
               style={{
-                padding: '0.75rem 1.5rem',
-                backgroundColor: t.type === 'success' ? '#059669' : t.type === 'error' ? '#DC2626' : 'var(--text-primary)',
-                color: 'white',
-                fontSize: '0.8rem',
+                padding: '0.8rem 1.35rem',
+                backgroundColor:
+                  t.type === 'success'
+                    ? '#0B1F5E'
+                    : t.type === 'error'
+                      ? '#B91C1C'
+                      : '#101114',
+                color: '#FFFFFF',
+                fontSize: '0.82rem',
                 fontWeight: 500,
-                borderRadius: '8px',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-                whiteSpace: 'nowrap',
+                letterSpacing: '0.02em',
+                borderRadius: '2px',
+                boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                pointerEvents: 'auto',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
               }}
             >
-              {t.message}
+              {t.type === 'success' && (
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2.5">
+                  <path d="M20 6L9 17l-5-5" />
+                </svg>
+              )}
+              <span>{t.message}</span>
             </motion.div>
           ))}
         </AnimatePresence>

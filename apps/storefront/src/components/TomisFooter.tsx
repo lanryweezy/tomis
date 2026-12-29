@@ -2,23 +2,20 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Text } from '@astryxdesign/core/Text';
-import { Stack } from '@astryxdesign/core/Stack';
-import { Grid } from '@astryxdesign/core/Grid';
-import { Button } from '@/components/ui/button';
 
 const shopLinks = [
-  { label: 'Half-Collar Shirts', href: '/shop' },
-  { label: 'New Arrivals', href: '/new-in' },
+  { label: 'All Half-Collar Shirts', href: '/shop' },
+  { label: 'Curated Edit', href: '/new-in' },
   { label: 'Collections', href: '/collections' },
-  { label: 'All Products', href: '/shop' },
+  { label: 'Essentials', href: '/shop?collection=essentials' },
+  { label: 'Earth Tones', href: '/shop?collection=earth-tones' },
 ];
 
 const companyLinks = [
   { label: 'Our Story', href: '/about' },
   { label: 'Journal', href: '/journal' },
-  { label: 'Careers', href: '/careers' },
   { label: 'Sustainability', href: '/sustainability' },
+  { label: 'Careers', href: '/careers' },
 ];
 
 const supportLinks = [
@@ -27,7 +24,7 @@ const supportLinks = [
   { label: 'Shipping & Delivery', href: '/shipping' },
   { label: 'Returns & Exchanges', href: '/returns' },
   { label: 'Size Guide', href: '/size-guide' },
-  { label: 'Care Guide', href: '/support#care' },
+  { label: 'Account & Orders', href: '/account' },
 ];
 
 const legalLinks = [
@@ -38,11 +35,15 @@ const legalLinks = [
 
 export default function TomisFooter() {
   const [newsletterStatus, setNewsletterStatus] = useState<string>('');
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleNewsletterSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
+    setIsSubmitting(true);
+    setIsSuccess(false);
     setNewsletterStatus('Joining…');
     try {
       const response = await fetch('/api/newsletter', {
@@ -52,70 +53,159 @@ export default function TomisFooter() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Unable to subscribe');
-      setNewsletterStatus('You’re on the list.');
+      setIsSuccess(true);
+      setNewsletterStatus('Welcome to Tomis. Use code TOMIS10 at checkout for 10% off.');
       form.reset();
     } catch (error) {
+      setIsSuccess(false);
       setNewsletterStatus(error instanceof Error ? error.message : 'Unable to subscribe');
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
   return (
-    <footer style={{ backgroundColor: 'var(--inverted)', color: 'var(--inverted-text)', padding: '4rem 1rem 2rem', transition: 'background-color 0.3s, color 0.3s' }}>
-      <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
-        <Grid columns={4} gap={10}>
-          <Stack gap={4}>
-            <Link href="/" style={{ fontFamily: 'Georgia, serif', fontSize: '1.5rem', fontStyle: 'italic', color: 'var(--inverted-text)', textDecoration: 'none' }}>Tomis</Link>
-            <Text type="body" style={{ color: 'var(--inverted-text-muted)', lineHeight: 1.6, maxWidth: '16rem' }}>
-              The signature half-collar shirt. Designed for the life you actually live.
-            </Text>
-            <Stack gap={2}>
-              <a href="mailto:hello@tomis.ng" className="focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2" style={{ fontSize: '0.875rem', color: 'var(--inverted-text-muted)', textDecoration: 'none' }}>hello@tomis.ng</a>
-              <a href="https://wa.me/2349033967809" rel="noreferrer" target="_blank" aria-label="Chat with Tomis on WhatsApp (opens in a new tab)" className="focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2" style={{ fontSize: '0.875rem', color: 'var(--inverted-text-muted)', textDecoration: 'none' }}>Chat on WhatsApp</a>
-              <a href="https://www.instagram.com/tomis_inc/" rel="noreferrer" target="_blank" aria-label="Tomis on Instagram (opens in a new tab)" className="focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2" style={{ fontSize: '0.875rem', color: 'var(--inverted-text-muted)', textDecoration: 'none' }}>Instagram @tomis_inc</a>
-            </Stack>
-          </Stack>
+    <footer
+      style={{
+        backgroundColor: 'var(--obsidian)',
+        color: 'var(--obsidian-text)',
+        padding: '4.5rem 0 4.5rem',
+        borderTop: '1px solid var(--obsidian-border)',
+      }}
+    >
+      <div className="container">
+        <div className="footer-grid">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+            <Link
+              href="/"
+              className="font-display"
+              style={{ fontSize: '1.85rem', fontStyle: 'italic', color: '#FFFFFF', textDecoration: 'none', lineHeight: 1 }}
+            >
+              Tomis
+            </Link>
+            <p style={{ fontSize: '0.88rem', color: 'var(--obsidian-muted)', lineHeight: 1.7, maxWidth: '18rem' }}>
+              The signature half-collar shirt. Cut from 140 GSM combed cotton in Lagos for the life you actually live.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '0.25rem' }}>
+              <a href="mailto:hello@tomis.ng" style={{ fontSize: '0.84rem', color: 'var(--obsidian-muted)', textDecoration: 'none' }}>
+                hello@tomis.ng
+              </a>
+              <a href="https://wa.me/2349033967809" rel="noreferrer" target="_blank" style={{ fontSize: '0.84rem', color: 'var(--obsidian-muted)', textDecoration: 'none' }}>
+                WhatsApp Concierge ↗
+              </a>
+              <a href="https://www.instagram.com/tomis_inc/" rel="noreferrer" target="_blank" style={{ fontSize: '0.84rem', color: 'var(--obsidian-muted)', textDecoration: 'none' }}>
+                Instagram @tomis_inc ↗
+              </a>
+            </div>
+          </div>
 
           {[
             { title: 'Shop', items: shopLinks },
             { title: 'Company', items: companyLinks },
             { title: 'Support', items: supportLinks },
           ].map(col => (
-            <Stack key={col.title} gap={4}>
-              <Text type="label" style={{ letterSpacing: '0.2em', textTransform: 'uppercase', fontSize: '0.6rem', color: 'var(--inverted-text)' }}>{col.title}</Text>
-              <Stack gap={2}>
+            <div key={col.title} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              <h3 style={{ letterSpacing: '0.22em', textTransform: 'uppercase', fontSize: '0.65rem', fontWeight: 600, color: '#FFFFFF' }}>
+                {col.title}
+              </h3>
+              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                 {col.items.map(item => (
-                  <Link key={item.label} href={item.href} className="focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2" style={{ fontSize: '0.875rem', color: 'var(--inverted-text-muted)', textDecoration: 'none' }}>{item.label}</Link>
+                  <li key={item.label}>
+                    <Link href={item.href} style={{ fontSize: '0.86rem', color: 'var(--obsidian-muted)', textDecoration: 'none' }}>
+                      {item.label}
+                    </Link>
+                  </li>
                 ))}
-              </Stack>
-            </Stack>
+              </ul>
+            </div>
           ))}
-        </Grid>
+        </div>
 
-        <div style={{ height: '1px', backgroundColor: 'rgba(255,255,255,0.06)', margin: '2rem 0' }} />
+        <div style={{ height: '1px', backgroundColor: 'var(--obsidian-border)', margin: '2.75rem 0 2rem' }} />
 
-        <Stack direction="horizontal" gap={4} style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+        {/* Newsletter Bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
           <div>
-            <Text type="body" weight="medium" style={{ marginBottom: '0.25rem', color: 'var(--inverted-text)' }}>Stay in the loop</Text>
-            <Text type="supporting" style={{ color: 'var(--inverted-text-muted)' }}>New drops, stories, and the Tomis way of dressing.</Text>
+            <p style={{ fontWeight: 600, fontSize: '1rem', color: '#FFFFFF', marginBottom: '0.25rem' }}>
+              Join the Tomis Family — Get 10% Off
+            </p>
+            <p style={{ fontSize: '0.84rem', color: 'var(--obsidian-muted)' }}>
+              Early access to limited colour drops, styling notes, and Lagos studio stories.
+            </p>
           </div>
-          <form onSubmit={handleNewsletterSubmit} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <label htmlFor="footer-email" style={{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>Email address</label>
-            <input id="footer-email" name="email" aria-label="Email address" type="email" placeholder="Your email" required style={{ flex: 1, minWidth: '200px', padding: '0.75rem 1rem', backgroundColor: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', color: 'white', fontSize: '0.875rem', outline: 'none' }} />
-            <Button type="submit" style={{ backgroundColor: 'var(--text-primary)', color: 'var(--bg)', border: 'none' }}>SUBSCRIBE</Button>
-            {newsletterStatus && <Text type="supporting" role="status" aria-live="polite" style={{ color: 'var(--inverted-text-muted)', flexBasis: '100%' }}>{newsletterStatus}</Text>}
+          <form onSubmit={handleNewsletterSubmit} className="newsletter-form" style={{ display: 'flex', gap: '0.5rem', flex: '1 1 320px', maxWidth: '460px', flexWrap: 'wrap' }}>
+            <label htmlFor="footer-email" className="sr-only">Email address</label>
+            <input
+              id="footer-email"
+              name="email"
+              type="email"
+              placeholder="Enter your email address"
+              required
+              style={{
+                flex: '1 1 210px',
+                minHeight: '3rem',
+                padding: '0 1rem',
+                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.22)',
+                color: '#FFFFFF',
+                fontSize: '0.86rem',
+                outline: 'none',
+              }}
+            />
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              style={{
+                minHeight: '3rem',
+                padding: '0 1.65rem',
+                backgroundColor: '#FFFFFF',
+                color: '#101114',
+                border: '1px solid #FFFFFF',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                letterSpacing: '0.16em',
+                cursor: isSubmitting ? 'wait' : 'pointer',
+              }}
+            >
+              {isSubmitting ? 'JOINING…' : 'SUBSCRIBE'}
+            </button>
+            {newsletterStatus && (
+              <p
+                role="status"
+                aria-live="polite"
+                style={{
+                  flexBasis: '100%',
+                  fontSize: '0.8rem',
+                  color: isSuccess ? '#4ADE80' : '#FCA5A5',
+                  marginTop: '0.25rem',
+                }}
+              >
+                {newsletterStatus}
+              </p>
+            )}
           </form>
-        </Stack>
+        </div>
 
-        <div style={{ height: '1px', backgroundColor: 'rgba(255,255,255,0.06)', margin: '1.5rem 0' }} />
+        <div style={{ height: '1px', backgroundColor: 'var(--obsidian-border)', margin: '2rem 0 1.5rem' }} />
 
-        <Stack direction="horizontal" gap={4} style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
-          <Text type="supporting" style={{ color: 'var(--inverted-text-muted)' }}>&copy; {new Date().getFullYear()} Tomis. All rights reserved.</Text>
-          <Stack direction="horizontal" gap={4}>
-            {legalLinks.map(item => (
-              <Link key={item.label} href={item.href} className="focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2" style={{ fontSize: '0.75rem', color: 'var(--inverted-text-muted)', textDecoration: 'none' }}>{item.label}</Link>
-            ))}
-          </Stack>
-        </Stack>
+        {/* Bottom row */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <p style={{ fontSize: '0.78rem', color: 'var(--obsidian-muted)' }}>
+            &copy; {new Date().getFullYear()} Tomis Lagos. All rights reserved.
+          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--obsidian-muted)', letterSpacing: '0.08em' }}>
+              PAYSTACK · VISA · MASTERCARD · BANK TRANSFER
+            </span>
+            <div style={{ display: 'flex', gap: '1.1rem' }}>
+              {legalLinks.map(item => (
+                <Link key={item.label} href={item.href} style={{ fontSize: '0.76rem', color: 'var(--obsidian-muted)', textDecoration: 'none' }}>
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </footer>
   );

@@ -2,108 +2,201 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button } from '@astryxdesign/core/Button';
-import { Text } from '@astryxdesign/core/Text';
-import { Section } from '@astryxdesign/core/Section';
-import { Stack } from '@astryxdesign/core/Stack';
-import { Grid } from '@astryxdesign/core/Grid';
-
 import { useCart } from '@/hooks/useCart';
+import { products, formatPrice } from '@/data/products';
+import { StoreProductCard } from '@/components/StoreProductCard';
+
+const FREE_SHIPPING_THRESHOLD = 50000;
 
 export default function CartPage() {
-  const { items, removeItem, updateQuantity, subtotal } = useCart();
-  const shipping = subtotal >= 50000 ? 0 : 2500;
-  const freeShippingThreshold = 50000;
-  const freeShippingProgress = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
-  const amountToFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
+  const { items, removeItem, updateQuantity, subtotal, itemCount } = useCart();
+  const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : 2500;
+  const freeShippingProgress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const amountToFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
   const total = subtotal + shipping;
 
+  const inCartIds = new Set(items.map(i => i.productId));
+  const recommendations = products.filter(p => !inCartIds.has(p.id)).slice(0, 4);
+
   return (
-    <div>
-      <Section style={{ padding: '2rem 0' }}>
-        <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '0 1.5rem' }}>
-          <h1 style={{ fontFamily: 'var(--font-dm-serif), var(--font-display)', fontSize: '2rem', marginBottom: '2rem' }}>Your Bag</h1>
+    <div style={{ padding: 'clamp(2rem, 5vw, 3.75rem) 0 5rem' }}>
+      <div className="container">
+        <div style={{ marginBottom: '2.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <span className="section-eyebrow">Shopping Bag</span>
+            <h1 className="section-title" style={{ fontSize: 'clamp(2rem, 4vw, 3rem)' }}>
+              Your Bag {itemCount > 0 ? `(${itemCount})` : ''}
+            </h1>
+          </div>
+          <Link href="/shop" className="btn-text">CONTINUE SHOPPING →</Link>
+        </div>
 
-          {items.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '4rem 0' }}>
-              <Text type="body" color="secondary" style={{ marginBottom: '1.5rem' }}>Your bag is empty</Text>
-              <Link href="/shop"><Button label="CONTINUE SHOPPING" /></Link>
-            </div>
-          ) : (
-            <Grid columns={2} gap={10} className="cart-layout">
-              <Stack gap={0}>
-                {items.map(item => (
-                  <div key={item.id} style={{ display: 'flex', gap: '1rem', padding: '1.5rem 0', borderBottom: '1px solid var(--border)' }}>
-                    <div style={{ width: '5rem', height: '6rem', backgroundColor: 'var(--bg-elevated)', overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
-                      <Image src={item.image} alt={`${item.color} ${item.name}`} fill sizes="5rem" style={{ objectFit: 'cover' }} />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        {items.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '4rem 1.5rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg-card)', marginBottom: '4rem' }}>
+            <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', marginBottom: '0.6rem' }}>Your bag is currently empty</p>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: '420px', margin: '0 auto 1.75rem', fontSize: '0.92rem' }}>
+              Explore 13 refined colourways of the signature Lagos-crafted Half-Collar Shirt.
+            </p>
+            <Link href="/shop" className="btn-accent">EXPLORE THE COLLECTION →</Link>
+          </div>
+        ) : (
+          <div className="cart-layout" style={{ marginBottom: '4.5rem' }}>
+            {/* Items List */}
+            <div style={{ borderTop: '1px solid var(--border)' }}>
+              {items.map(item => {
+                const href = item.slug ? `/products/${item.slug}` : '/shop';
+                return (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: 'flex',
+                      gap: '1.25rem',
+                      padding: '1.5rem 0',
+                      borderBottom: '1px solid var(--border)',
+                    }}
+                  >
+                    <Link
+                      href={href}
+                      style={{
+                        width: '6.25rem',
+                        height: '8rem',
+                        backgroundColor: 'var(--bg-elevated)',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                        position: 'relative',
+                        display: 'block',
+                      }}
+                    >
+                      <Image src={item.image} alt={`${item.color} ${item.name}`} fill sizes="6.25rem" style={{ objectFit: 'cover' }} />
+                    </Link>
+
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
                         <div>
-                          <Text type="body" weight="medium" style={{ fontSize: '1.05rem' }}>{item.name}</Text>
-                          <Text type="label" color="secondary" style={{ display: 'block', marginTop: '0.2rem' }}>{item.color} · SIGNATURE EDIT</Text>
-                          <Text type="supporting" color="secondary" style={{ display: 'block', marginTop: '0.15rem' }}>Size {item.size}</Text>
-                          <Text type="supporting" color="secondary" style={{ display: 'block', marginTop: '0.15rem' }}>{formatPrice(item.price)} each</Text>
+                          <Link href={href} style={{ color: 'var(--text-primary)', textDecoration: 'none', fontWeight: 600, fontSize: '1.05rem' }}>
+                            {item.name}
+                          </Link>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.3rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                            <span style={{ width: '11px', height: '11px', borderRadius: '50%', backgroundColor: item.colorCode, border: '1px solid var(--border-strong)' }} />
+                            <span>{item.color}</span>
+                            <span>·</span>
+                            <span>Size {item.size}</span>
+                          </div>
+                          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                            {formatPrice(item.price)} each
+                          </p>
                         </div>
-                        <button onClick={() => removeItem(item.id)} aria-label={`Remove ${item.color} ${item.name} from bag`} className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>✕</button>
+
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          aria-label={`Remove ${item.color} ${item.name} from bag`}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '0.9rem', padding: '0.25rem' }}
+                        >
+                          Remove
+                        </button>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.75rem' }}>
-                        <div role="group" aria-label={`Quantity for ${item.color} ${item.name}`} style={{ display: 'flex', border: '1px solid var(--border-strong)' }}>
-                          <button onClick={() => updateQuantity(item.id, item.quantity - 1)} aria-label={`Decrease quantity of ${item.color} ${item.name}`} className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2" style={{ width: '2rem', height: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}>−</button>
-                          <span aria-live="polite" style={{ width: '2rem', height: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.875rem' }}>{item.quantity}</span>
-                          <button onClick={() => updateQuantity(item.id, item.quantity + 1)} aria-label={`Increase quantity of ${item.color} ${item.name}`} className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2" style={{ width: '2rem', height: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}>+</button>
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1rem' }}>
+                        <div role="group" aria-label={`Quantity for ${item.color} ${item.name}`} style={{ display: 'flex', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)' }}>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            aria-label={`Decrease quantity of ${item.color} ${item.name}`}
+                            style={{ width: '2.25rem', height: '2.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '1rem' }}
+                          >
+                            −
+                          </button>
+                          <span aria-live="polite" style={{ width: '2.25rem', height: '2.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.88rem', fontWeight: 600 }}>
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            aria-label={`Increase quantity of ${item.color} ${item.name}`}
+                            style={{ width: '2.25rem', height: '2.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '1rem' }}
+                          >
+                            +
+                          </button>
                         </div>
-                        <Text type="body" weight="medium">{formatPrice(item.price * item.quantity)}</Text>
+                        <span style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          {formatPrice(item.price * item.quantity)}
+                        </span>
                       </div>
                     </div>
                   </div>
-                ))}
-              </Stack>
+                );
+              })}
+            </div>
 
-              <div>
-                <div style={{ padding: '1.5rem', border: '1px solid var(--border)', backgroundColor: 'var(--bg)', position: 'sticky', top: '6rem' }}>
-                  <Text type="label" color="secondary" style={{ marginBottom: '1rem', display: 'block' }}>Order Summary</Text>
-                  <Link href="/shipping" className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2" style={{ display: 'inline-block', fontSize: '0.75rem', color: 'var(--accent)', textDecoration: 'underline', marginBottom: '1rem' }}>View delivery details</Link>
-                  <Stack gap={2}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Text type="body" color="secondary">Subtotal</Text>
-                      <Text type="body">{formatPrice(subtotal)}</Text>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Text type="body" color="secondary">Shipping</Text>
-                      <Text type="body">{shipping === 0 ? 'FREE' : formatPrice(shipping)}</Text>
-                    </div>
-                    {shipping > 0 ? (
-                      <div style={{ marginTop: '0.5rem' }}>
-                        <Text type="supporting" color="accent">Add ₦{amountToFreeShipping.toLocaleString('en-NG')} more for free Lagos delivery.</Text>
-                        <div aria-label={`${freeShippingProgress}% toward free delivery`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={freeShippingProgress} style={{ height: '4px', marginTop: '0.5rem', background: 'var(--bg-elevated)' }}><div style={{ width: `${freeShippingProgress}%`, height: '100%', background: 'var(--accent)' }} /></div>
-                      </div>
-                    ) : (
-                      <Text type="supporting" color="accent">Free Lagos delivery unlocked.</Text>
-                    )}
-                  </Stack>
+            {/* Order Summary Card */}
+            <aside style={{ padding: '1.75rem', border: '1px solid var(--border-strong)', backgroundColor: 'var(--bg-card)', position: 'sticky', top: '5.5rem' }}>
+              <h2 style={{ fontSize: '0.72rem', fontWeight: 600, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+                Order Summary
+              </h2>
 
-                  <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '1rem 0' }} />
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                    <Text type="body" weight="medium">Total</Text>
-                    <Text type="body" weight="medium" style={{ fontSize: '1.125rem' }}>{formatPrice(total)}</Text>
-                  </div>
-
-                  <Link href="/checkout" className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2"><Button label="PROCEED TO CHECKOUT" width="100%" /></Link>
-                  <Link href="/shop" className="focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)] focus-visible:outline-offset-2" style={{ display: 'block', textAlign: 'center', marginTop: '1rem' }}>
-                    <Text type="supporting" color="accent">CONTINUE SHOPPING</Text>
-                  </Link>
+              {/* Free Shipping Meter */}
+              <div style={{ padding: '0.9rem', backgroundColor: 'var(--bg-elevated)', marginBottom: '1.25rem' }}>
+                <p style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-primary)', marginBottom: '0.45rem' }}>
+                  {amountToFreeShipping > 0
+                    ? `Add ${formatPrice(amountToFreeShipping)} more for Free Lagos Delivery`
+                    : '✓ Free Lagos Delivery unlocked!'}
+                </p>
+                <div role="progressbar" aria-valuenow={freeShippingProgress} aria-valuemin={0} aria-valuemax={100} style={{ height: '4px', backgroundColor: 'var(--border-strong)' }}>
+                  <div style={{ width: `${freeShippingProgress}%`, height: '100%', backgroundColor: amountToFreeShipping === 0 ? 'var(--color-success)' : 'var(--accent)', transition: 'width 0.3s ease' }} />
                 </div>
               </div>
-            </Grid>
-          )}
-        </div>
-      </Section>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', fontSize: '0.9rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>Subtotal</span>
+                  <span>{formatPrice(subtotal)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>Estimated Shipping</span>
+                  <span style={{ color: shipping === 0 ? 'var(--color-success)' : 'var(--text-primary)', fontWeight: shipping === 0 ? 600 : 400 }}>
+                    {shipping === 0 ? 'FREE' : formatPrice(shipping)}
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '1.25rem 0' }} />
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '1.5rem' }}>
+                <span style={{ fontWeight: 600 }}>Estimated Total</span>
+                <span style={{ fontSize: '1.35rem', fontWeight: 700 }}>{formatPrice(total)}</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <Link href="/checkout" className="btn-accent" style={{ width: '100%' }}>
+                  PROCEED TO CHECKOUT →
+                </Link>
+                <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
+                  Have a code? Apply <strong>TOMIS10</strong> at checkout for 10% off.
+                </p>
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {/* Complete Your Rotation Upsell */}
+        {recommendations.length > 0 && (
+          <section style={{ paddingTop: '2.5rem', borderTop: '1px solid var(--border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <span className="section-eyebrow">Complete Your Rotation</span>
+                <h2 className="section-title" style={{ fontSize: 'clamp(1.65rem, 3vw, 2.35rem)' }}>PAIR ANOTHER COLOUR</h2>
+              </div>
+              <Link href="/shop" className="btn-text">VIEW ALL {products.length} →</Link>
+            </div>
+            <div className="product-grid">
+              {recommendations.map(product => (
+                <StoreProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
-}
-
-function formatPrice(price: number): string {
-  return `₦${price.toLocaleString('en-NG')}`;
 }
