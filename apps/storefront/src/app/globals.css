@@ -449,7 +449,7 @@
     align-items: center;
   }
   .hero-bg-image {
-    object-position: 68% 18%;
+    object-position: 74% 16%;
   }
   .hero-scrim {
     position: absolute;
@@ -459,12 +459,12 @@
     background:
       linear-gradient(
         95deg,
-        rgba(10, 14, 24, 0.78) 0%,
-        rgba(10, 14, 24, 0.52) 44%,
-        rgba(10, 14, 24, 0.14) 74%,
-        rgba(10, 14, 24, 0.06) 100%
+        rgba(8, 10, 14, 0.56) 0%,
+        rgba(8, 10, 14, 0.32) 42%,
+        rgba(8, 10, 14, 0.05) 70%,
+        rgba(8, 10, 14, 0) 100%
       ),
-      linear-gradient(to top, rgba(10, 14, 24, 0.42) 0%, transparent 45%);
+      linear-gradient(to top, rgba(8, 10, 14, 0.34) 0%, transparent 40%);
   }
   .hero-content-wrap {
     position: relative;
@@ -627,7 +627,7 @@
   /* Tablet breakpoint */
   @media (max-width: 1023px) {
     .hero-fullbleed { min-height: clamp(540px, 82svh, 740px); align-items: flex-end; }
-    .hero-bg-image { object-position: 70% 14%; }
+    .hero-bg-image { object-position: 76% 12%; }
     .hero-scrim {
       background: linear-gradient(
         to top,

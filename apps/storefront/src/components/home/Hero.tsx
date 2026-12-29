@@ -24,8 +24,8 @@ export default function Hero() {
         style={{ position: 'absolute', inset: 0 }}
       >
         <Image
-          src="/images/lifestyle/white-architecture.jpg"
-          alt="Model wearing Tomis Half-Collar Shirt in Cream in Lagos"
+          src="/images/lifestyle/hero-olive-ikoyi.jpg"
+          alt="Model wearing Tomis Half-Collar Shirt in Olive at an Ikoyi Lagos architectural villa"
           fill
           priority
           sizes="100vw"
