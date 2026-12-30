@@ -391,9 +391,12 @@ export default function TomisNav() {
                       href={c.href}
                       onClick={() => setIsMobileOpen(false)}
                       style={{
-                        padding: '0.4rem 0.75rem',
+                        minHeight: '38px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: '0.45rem 0.85rem',
                         border: '1px solid var(--border-strong)',
-                        fontSize: '0.75rem',
+                        fontSize: '0.78rem',
                         color: 'var(--text-primary)',
                         textDecoration: 'none',
                       }}
@@ -404,17 +407,17 @@ export default function TomisNav() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
-                <Link href="/account" onClick={() => setIsMobileOpen(false)} style={{ fontSize: '0.85rem', color: 'var(--text-primary)', textDecoration: 'none' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border)' }}>
+                <Link href="/account" onClick={() => setIsMobileOpen(false)} style={{ minHeight: '44px', display: 'flex', alignItems: 'center', fontSize: '0.88rem', color: 'var(--text-primary)', textDecoration: 'none', fontWeight: 500 }}>
                   Account & Wishlist ({wishlistIds.length})
                 </Link>
-                <Link href="/size-guide" onClick={() => setIsMobileOpen(false)} style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textDecoration: 'none' }}>
+                <Link href="/size-guide" onClick={() => setIsMobileOpen(false)} style={{ minHeight: '44px', display: 'flex', alignItems: 'center', fontSize: '0.88rem', color: 'var(--text-secondary)', textDecoration: 'none' }}>
                   Size Guide
                 </Link>
                 <button
                   type="button"
                   onClick={toggle}
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '0.85rem', padding: 0, textAlign: 'left' }}
+                  style={{ minHeight: '44px', display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '0.88rem', padding: 0, textAlign: 'left' }}
                 >
                   Switch to {theme === 'light' ? 'Dark' : 'Light'} Mode
                 </button>

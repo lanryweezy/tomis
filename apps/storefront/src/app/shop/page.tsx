@@ -135,7 +135,7 @@ function ShopCatalog({ initialCollection, initialColor }: { initialCollection: s
               })}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div className="shop-controls" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
               <input
                 type="search"
                 value={searchQuery}

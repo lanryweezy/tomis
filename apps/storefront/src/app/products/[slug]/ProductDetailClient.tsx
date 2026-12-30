@@ -338,11 +338,11 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
             {/* Right: Purchase Panel */}
             <div id="purchase-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.55rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.55rem' }}>
                   <span className="section-eyebrow" style={{ marginBottom: 0 }}>
-                    {product.collection} Edit · {product.fabricWeight}
+                    {product.collection} Edit · <span style={{ whiteSpace: 'nowrap' }}>{product.fabricWeight}</span>
                   </span>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500, whiteSpace: 'nowrap' }}>
                     ★ {product.rating.toFixed(1)} ({product.reviewCount} reviews)
                   </span>
                 </div>
@@ -379,7 +379,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
                   {products.map(p => {
                     const v = p.variants[0];
                     const isCurrent = p.id === product.id;
@@ -391,8 +391,8 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                         aria-label={`Switch colour to ${v.color}`}
                         aria-current={isCurrent ? 'page' : undefined}
                         style={{
-                          width: '2.15rem',
-                          height: '2.15rem',
+                          width: '2.5rem',
+                          height: '2.5rem',
                           borderRadius: '50%',
                           padding: '3px',
                           border: isCurrent ? '2px solid var(--text-primary)' : '1px solid var(--border-strong)',
@@ -400,7 +400,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                           alignItems: 'center',
                           justifyContent: 'center',
                           transition: 'transform 0.2s ease',
-                          transform: isCurrent ? 'scale(1.08)' : 'scale(1)',
+                          transform: isCurrent ? 'scale(1.06)' : 'scale(1)',
                         }}
                       >
                         <span

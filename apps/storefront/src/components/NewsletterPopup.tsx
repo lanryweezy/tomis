@@ -175,7 +175,7 @@ export default function NewsletterPopup() {
                       outline: 'none',
                     }}
                   />
-                  <button type="submit" disabled={isSubmitting} className="btn-accent" style={{ minHeight: 'auto', padding: '0 1.4rem' }}>
+                  <button type="submit" disabled={isSubmitting} className="btn-accent" style={{ minHeight: '46px', padding: '0.75rem 1.4rem' }}>
                     {isSubmitting ? 'SENDING…' : 'UNLOCK 10%'}
                   </button>
                 </form>

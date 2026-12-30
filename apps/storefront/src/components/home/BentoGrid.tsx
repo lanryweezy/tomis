@@ -28,7 +28,7 @@ export default function BentoGrid() {
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem', padding: '1.1rem 0', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
               {[
-                { stat: '140 GSM', label: 'Combed Cotton' },
+                { stat: '140\u00A0GSM', label: 'Combed Cotton' },
                 { stat: '2.8 cm', label: 'Signature Band' },
                 { stat: '13', label: 'Curated Colours' },
               ].map(item => (
