@@ -43,8 +43,9 @@ export async function GET(request: NextRequest) {
     const hasDb = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL);
     if (hasDb && transaction.status === 'success') {
       try {
-        const { db, orders, payments } = await import('@tomis/database');
+        const { db, orders, payments, ensureDatabaseSchema } = await import('@tomis/database');
         const { eq } = await import('drizzle-orm');
+        await ensureDatabaseSchema();
 
         if (orderNumber) {
           await db
@@ -59,6 +60,26 @@ export async function GET(request: NextRequest) {
           .where(eq(payments.providerReference, reference));
       } catch (dbErr) {
         console.warn('Could not update paid status in database:', dbErr);
+      }
+    }
+
+    if (transaction.status === 'success') {
+      try {
+        const { sendVerifiedTransactionEmails } = await import('@/lib/email');
+        await sendVerifiedTransactionEmails({
+          orderNumber,
+          customerEmail: transaction.customer?.email || '',
+          customerName:
+            [transaction.customer?.first_name, transaction.customer?.last_name].filter(Boolean).join(' ') ||
+            transaction.metadata?.customerName ||
+            'Valued Client',
+          amount: amountInNaira,
+          provider: 'Paystack',
+          reference: transaction.reference || reference,
+          channel: transaction.channel,
+        });
+      } catch (emailErr) {
+        console.warn('Paystack confirmation email warning:', emailErr);
       }
     }
 

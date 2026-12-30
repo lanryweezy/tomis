@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { buildNewsletterWelcomeEmail, sendResendEmail } from '@/lib/email';
 
 interface Subscriber {
   id: string;
@@ -10,11 +11,20 @@ interface Subscriber {
 }
 
 const memorySubscribers: Subscriber[] = [];
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function hasDatabaseUrl() {
   return Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL);
+}
+
+async function sendWelcomeEmail(email: string, firstName?: string) {
+  const tpl = buildNewsletterWelcomeEmail({ firstName });
+  return sendResendEmail({
+    to: email,
+    subject: tpl.subject,
+    html: tpl.html,
+    dedupeKey: `newsletter:${email}`,
+  });
 }
 
 export async function GET() {
@@ -85,10 +95,11 @@ export async function POST(request: NextRequest) {
           const existing = existingRows[0];
           if (existing.status === 'active') {
             return NextResponse.json({
-              message: 'You are already subscribed to TOMIS updates.',
+              message: 'You are already subscribed to TOMIS updates. Check your inbox for code TOMIS10.',
               subscriber: existing,
               alreadySubscribed: true,
               persisted: true,
+              emailSent: false,
             });
           }
 
@@ -98,10 +109,14 @@ export async function POST(request: NextRequest) {
             .where(eq(newsletterSubscribers.id, existing.id))
             .returning();
 
+          const emailRes = await sendWelcomeEmail(rawEmail, firstName || existing.firstName || undefined);
           return NextResponse.json({
-            message: 'Welcome back to the TOMIS inner circle.',
+            message: emailRes.sent
+              ? 'Welcome back to TOMIS. Check your inbox for your welcome note and code TOMIS10.'
+              : 'Welcome back to the TOMIS inner circle. Use code TOMIS10 for 10% off.',
             subscriber: reactivated,
             persisted: true,
+            emailSent: emailRes.sent,
           });
         }
 
@@ -114,8 +129,16 @@ export async function POST(request: NextRequest) {
           })
           .returning();
 
+        const emailRes = await sendWelcomeEmail(rawEmail, firstName);
         return NextResponse.json(
-          { message: 'Subscribed successfully', subscriber: created, persisted: true },
+          {
+            message: emailRes.sent
+              ? 'Welcome to TOMIS. Check your inbox for your welcome email and code TOMIS10.'
+              : 'Subscribed successfully. Use code TOMIS10 for 10% off your first order.',
+            subscriber: created,
+            persisted: true,
+            emailSent: emailRes.sent,
+          },
           { status: 201 }
         );
       } catch (error) {
@@ -131,11 +154,18 @@ export async function POST(request: NextRequest) {
           subscriber: existing,
           alreadySubscribed: true,
           persisted: false,
+          emailSent: false,
         });
       }
       existing.status = 'active';
       existing.unsubscribedAt = undefined;
-      return NextResponse.json({ message: 'Welcome back to the TOMIS inner circle.', subscriber: existing, persisted: false });
+      const emailRes = await sendWelcomeEmail(rawEmail, firstName || existing.firstName);
+      return NextResponse.json({
+        message: 'Welcome back to TOMIS. Check your inbox for your welcome note.',
+        subscriber: existing,
+        persisted: false,
+        emailSent: emailRes.sent,
+      });
     }
 
     const subscriber: Subscriber = {
@@ -146,7 +176,18 @@ export async function POST(request: NextRequest) {
       subscribedAt: new Date().toISOString(),
     };
     memorySubscribers.push(subscriber);
-    return NextResponse.json({ message: 'Subscribed successfully', subscriber, persisted: false }, { status: 201 });
+    const emailRes = await sendWelcomeEmail(rawEmail, firstName);
+    return NextResponse.json(
+      {
+        message: emailRes.sent
+          ? 'Welcome to TOMIS. Check your inbox for your welcome email and code TOMIS10.'
+          : 'Subscribed successfully. Use code TOMIS10 for 10% off.',
+        subscriber,
+        persisted: false,
+        emailSent: emailRes.sent,
+      },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json({ error: 'Unable to process subscription right now.' }, { status: 400 });
   }
@@ -162,8 +203,9 @@ export async function DELETE(request: NextRequest) {
 
     if (hasDatabaseUrl()) {
       try {
-        const { db, newsletterSubscribers } = await import('@tomis/database');
+        const { db, newsletterSubscribers, ensureDatabaseSchema } = await import('@tomis/database');
         const { eq } = await import('drizzle-orm');
+        await ensureDatabaseSchema();
         await db
           .update(newsletterSubscribers)
           .set({ status: 'unsubscribed', unsubscribedAt: new Date() })

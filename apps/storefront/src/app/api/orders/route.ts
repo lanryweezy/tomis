@@ -94,6 +94,61 @@ export async function POST(request: NextRequest) {
             console.warn('Skipping normalized order_items insert (items preserved on order.notes):', itemsErr);
           }
 
+          let emailSent = false;
+          if (paymentMethod === 'pay-on-delivery') {
+            const { buildOrderConfirmationEmail, buildAdminOrderAlertEmail, sendResendEmail } = await import('@/lib/email');
+            const customerName =
+              [shippingAddress?.firstName, shippingAddress?.lastName].filter(Boolean).join(' ') || 'Valued Client';
+            const emailItems = validatedItems.map(vi => ({
+              name: vi.productName,
+              color: vi.variantColor,
+              size: vi.size,
+              quantity: vi.quantity,
+              price: vi.price,
+            }));
+            const customerTpl = buildOrderConfirmationEmail({
+              orderNumber: newOrder.orderNumber,
+              customerName,
+              items: emailItems,
+              subtotal: calculatedSubtotal,
+              shipping: safeShipping,
+              discount,
+              total: calculatedTotal,
+              paymentMethod: 'Pay on Delivery',
+              paymentStatus: 'pay-on-delivery',
+              shippingAddress,
+            });
+            const adminTpl = buildAdminOrderAlertEmail({
+              orderNumber: newOrder.orderNumber,
+              customerName,
+              customerEmail: email,
+              phone,
+              total: calculatedTotal,
+              paymentMethod: 'Pay on Delivery',
+              paymentStatus: 'processing',
+              items: emailItems,
+              shippingAddress,
+            });
+            const adminTo = process.env.TOMIS_ADMIN_EMAIL || 'hello@tomis.ng';
+            const [custRes] = await Promise.all([
+              sendResendEmail({
+                to: email,
+                subject: customerTpl.subject,
+                html: customerTpl.html,
+                dedupeKey: `order:${newOrder.orderNumber}`,
+              }),
+              adminTo !== email
+                ? sendResendEmail({
+                    to: adminTo,
+                    subject: adminTpl.subject,
+                    html: adminTpl.html,
+                    dedupeKey: `admin:order:${newOrder.orderNumber}`,
+                  })
+                : Promise.resolve({ sent: false }),
+            ]);
+            emailSent = custRes.sent;
+          }
+
           return NextResponse.json(
             {
               message: 'Order created successfully',
@@ -104,6 +159,7 @@ export async function POST(request: NextRequest) {
               discount,
               total: calculatedTotal,
               persisted: true,
+              emailSent,
             },
             { status: 201 }
           );
@@ -111,6 +167,61 @@ export async function POST(request: NextRequest) {
       } catch (dbErr) {
         console.warn('Database order insert unavailable, falling back to catalog order reference:', dbErr);
       }
+    }
+
+    let emailSent = false;
+    if (paymentMethod === 'pay-on-delivery') {
+      const { buildOrderConfirmationEmail, buildAdminOrderAlertEmail, sendResendEmail } = await import('@/lib/email');
+      const customerName =
+        [shippingAddress?.firstName, shippingAddress?.lastName].filter(Boolean).join(' ') || 'Valued Client';
+      const emailItems = validatedItems.map(vi => ({
+        name: vi.productName,
+        color: vi.variantColor,
+        size: vi.size,
+        quantity: vi.quantity,
+        price: vi.price,
+      }));
+      const customerTpl = buildOrderConfirmationEmail({
+        orderNumber,
+        customerName,
+        items: emailItems,
+        subtotal: calculatedSubtotal,
+        shipping: safeShipping,
+        discount,
+        total: calculatedTotal,
+        paymentMethod: 'Pay on Delivery',
+        paymentStatus: 'pay-on-delivery',
+        shippingAddress,
+      });
+      const adminTpl = buildAdminOrderAlertEmail({
+        orderNumber,
+        customerName,
+        customerEmail: email,
+        phone,
+        total: calculatedTotal,
+        paymentMethod: 'Pay on Delivery',
+        paymentStatus: 'processing',
+        items: emailItems,
+        shippingAddress,
+      });
+      const adminTo = process.env.TOMIS_ADMIN_EMAIL || 'hello@tomis.ng';
+      const [custRes] = await Promise.all([
+        sendResendEmail({
+          to: email,
+          subject: customerTpl.subject,
+          html: customerTpl.html,
+          dedupeKey: `order:${orderNumber}`,
+        }),
+        adminTo !== email
+          ? sendResendEmail({
+              to: adminTo,
+              subject: adminTpl.subject,
+              html: adminTpl.html,
+              dedupeKey: `admin:order:${orderNumber}`,
+            })
+          : Promise.resolve({ sent: false }),
+      ]);
+      emailSent = custRes.sent;
     }
 
     return NextResponse.json(
@@ -123,6 +234,7 @@ export async function POST(request: NextRequest) {
         discount,
         total: calculatedTotal,
         persisted: false,
+        emailSent,
       },
       { status: 201 }
     );

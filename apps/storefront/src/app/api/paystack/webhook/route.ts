@@ -24,7 +24,13 @@ export async function POST(request: NextRequest) {
 
     let event: {
       event?: unknown;
-      data?: { reference?: unknown; metadata?: { orderNumber?: unknown } };
+      data?: {
+        reference?: unknown;
+        amount?: unknown;
+        channel?: unknown;
+        customer?: { email?: unknown; first_name?: unknown; last_name?: unknown };
+        metadata?: { orderNumber?: unknown; customerName?: unknown };
+      };
     };
     try {
       event = JSON.parse(body);
@@ -46,8 +52,9 @@ export async function POST(request: NextRequest) {
         console.info('Paystack charge succeeded:', reference);
         if (hasDb) {
           try {
-            const { db, orders, payments } = await import('@tomis/database');
+            const { db, orders, payments, ensureDatabaseSchema } = await import('@tomis/database');
             const { eq } = await import('drizzle-orm');
+            await ensureDatabaseSchema();
             if (orderNumber) {
               await db
                 .update(orders)
@@ -61,6 +68,23 @@ export async function POST(request: NextRequest) {
           } catch (dbErr) {
             console.warn('Webhook DB update skipped:', dbErr);
           }
+        }
+        try {
+          const { sendVerifiedTransactionEmails } = await import('@/lib/email');
+          const customerName =
+            [event.data.customer?.first_name, event.data.customer?.last_name].filter(Boolean).join(' ') ||
+            (typeof event.data.metadata?.customerName === 'string' ? event.data.metadata.customerName : 'Valued Client');
+          await sendVerifiedTransactionEmails({
+            orderNumber,
+            customerEmail: typeof event.data.customer?.email === 'string' ? event.data.customer.email : '',
+            customerName,
+            amount: Math.round(Number(event.data.amount || 0) / 100),
+            provider: 'Paystack',
+            reference,
+            channel: typeof event.data.channel === 'string' ? event.data.channel : undefined,
+          });
+        } catch (emailErr) {
+          console.warn('Paystack webhook email skipped:', emailErr);
         }
         break;
       case 'charge.failed':

@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
         (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
     ),
     database: hasDatabase,
+    resend: Boolean(process.env.RESEND_API_KEY),
   };
 
   if (hasDatabase && request.nextUrl.searchParams.get('check') === 'db') {

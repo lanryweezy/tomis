@@ -128,9 +128,14 @@ export default function AccountPage() {
           setProfile(nextProfile);
           window.localStorage.setItem('tomis-member', JSON.stringify(nextProfile));
           setPasswordInput('');
+          fetch('/api/email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'account_welcome', to: email, customerName: displayName }),
+          }).catch(() => {});
           toast(
             data.session
-              ? `Welcome to Tomis, ${displayName}!`
+              ? `Welcome to Tomis, ${displayName}! Check your inbox for your welcome note.`
               : 'Account created! Check your email to confirm your address.',
             'success'
           );
@@ -170,6 +175,13 @@ export default function AccountPage() {
       setProfile(nextProfile);
       window.localStorage.setItem('tomis-member', JSON.stringify(nextProfile));
       setPasswordInput('');
+      if (isSignUp) {
+        fetch('/api/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'account_welcome', to: email, customerName: displayName }),
+        }).catch(() => {});
+      }
       toast(isSignUp ? `Welcome to Tomis, ${displayName}!` : `Signed in as ${displayName}`, 'success');
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Authentication failed. Please try again.');

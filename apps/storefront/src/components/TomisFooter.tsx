@@ -54,7 +54,7 @@ export default function TomisFooter() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Unable to subscribe');
       setIsSuccess(true);
-      setNewsletterStatus('Welcome to Tomis. Use code TOMIS10 at checkout for 10% off.');
+      setNewsletterStatus(payload.message || 'Welcome to Tomis. Check your inbox for your welcome note and code TOMIS10.');
       form.reset();
     } catch (error) {
       setIsSuccess(false);

@@ -70,6 +70,21 @@ export async function POST(request: NextRequest) {
           console.warn('Flutterwave webhook DB update skipped:', dbErr);
         }
       }
+
+      try {
+        const { sendVerifiedTransactionEmails } = await import('@/lib/email');
+        await sendVerifiedTransactionEmails({
+          orderNumber,
+          customerEmail: txData.customer?.email || '',
+          customerName: txData.customer?.name || 'Valued Client',
+          amount: Number(txData.amount || 0),
+          provider: 'Flutterwave',
+          reference: txRef || String(txData.id),
+          channel: txData.payment_type,
+        });
+      } catch (emailErr) {
+        console.warn('Flutterwave webhook email skipped:', emailErr);
+      }
     }
 
     return NextResponse.json({ status: 'ok' });

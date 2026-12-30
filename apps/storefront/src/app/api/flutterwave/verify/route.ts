@@ -71,6 +71,23 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    if (isSuccessful) {
+      try {
+        const { sendVerifiedTransactionEmails } = await import('@/lib/email');
+        await sendVerifiedTransactionEmails({
+          orderNumber,
+          customerEmail: tx.customer?.email || '',
+          customerName: tx.customer?.name || tx.meta?.customerName || 'Valued Client',
+          amount: Number(tx.amount || 0),
+          provider: 'Flutterwave',
+          reference: tx.tx_ref || String(tx.id),
+          channel: tx.payment_type,
+        });
+      } catch (emailErr) {
+        console.warn('Flutterwave confirmation email warning:', emailErr);
+      }
+    }
+
     return NextResponse.json({
       status: true,
       data: {
