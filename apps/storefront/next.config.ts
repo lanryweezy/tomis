@@ -36,6 +36,13 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/home', destination: '/', permanent: true },
+      { source: '/shirts', destination: '/shop', permanent: true },
+      { source: '/men', destination: '/shop', permanent: true },
+      { source: '/lagos', destination: '/nigeria/lagos', permanent: true },
+      { source: '/abuja', destination: '/nigeria/abuja', permanent: true },
+      { source: '/port-harcourt', destination: '/nigeria/port-harcourt', permanent: true },
+      { source: '/lekki', destination: '/nigeria/lekki', permanent: true },
+      { source: '/mandarin-collar', destination: '/style/mandarin-collar-shirts-nigeria', permanent: true },
     ];
   },
 };

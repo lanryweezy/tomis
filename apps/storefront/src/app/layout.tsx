@@ -46,6 +46,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: SITE_URL,
+    languages: {
+      'en-NG': SITE_URL,
+      'x-default': SITE_URL,
+    },
   },
   icons: {
     icon: [
@@ -103,19 +107,30 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         '@type': ['Organization', 'ClothingStore'],
         '@id': `${SITE_URL}/#organization`,
         name: 'TOMIS',
+        alternateName: 'TOMIS Lagos',
         url: SITE_URL,
         logo: `${SITE_URL}/icon-512.png`,
         image: `${SITE_URL}/og-image.jpg`,
         description:
-          'Modern African menswear house crafting the signature 140 GSM combed cotton mandarin half-collar shirt in Lagos, Nigeria.',
+          'Modern Nigerian luxury menswear house crafting the signature 140 GSM combed cotton mandarin half-collar shirt in Lagos, Nigeria.',
         priceRange: '₦28,000',
         currenciesAccepted: 'NGN',
         paymentAccepted: 'Flutterwave, Paystack, Card, Bank Transfer, USSD, Pay on Delivery',
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'Lagos',
+          addressRegion: 'Lagos State',
           addressCountry: 'NG',
         },
+        areaServed: [
+          { '@type': 'Country', name: 'Nigeria' },
+          { '@type': 'City', name: 'Lagos' },
+          { '@type': 'City', name: 'Abuja' },
+          { '@type': 'City', name: 'Port Harcourt' },
+          { '@type': 'City', name: 'Ibadan' },
+          { '@type': 'City', name: 'Kano' },
+          { '@type': 'City', name: 'Enugu' },
+        ],
         sameAs: ['https://www.instagram.com/tomis_inc/'],
         contactPoint: {
           '@type': 'ContactPoint',

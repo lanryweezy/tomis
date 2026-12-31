@@ -186,7 +186,35 @@ export default function TomisFooter() {
           </form>
         </div>
 
-        <div style={{ height: '1px', backgroundColor: 'var(--obsidian-border)', margin: '2rem 0 1.5rem' }} />
+        <div style={{ height: '1px', backgroundColor: 'var(--obsidian-border)', margin: '2rem 0 1.35rem' }} />
+
+        {/* Nigerian Delivery & Style SEO Hubs */}
+        <nav aria-label="Nigeria delivery and style guides" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem 1.1rem', marginBottom: '1.35rem' }}>
+          <span style={{ fontSize: '0.66rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#FFFFFF', opacity: 0.7 }}>
+            Nigeria Delivery:
+          </span>
+          {[
+            { label: 'Lagos', href: '/nigeria/lagos' },
+            { label: 'Lekki & VI', href: '/nigeria/lekki' },
+            { label: 'Ikeja', href: '/nigeria/ikeja' },
+            { label: 'Abuja', href: '/nigeria/abuja' },
+            { label: 'Port Harcourt', href: '/nigeria/port-harcourt' },
+            { label: 'Ibadan', href: '/nigeria/ibadan' },
+            { label: 'Enugu', href: '/nigeria/enugu' },
+            { label: 'Kano', href: '/nigeria/kano' },
+            { label: 'Mandarin Collar Shirts', href: '/style/mandarin-collar-shirts-nigeria' },
+            { label: 'Lagos Smart Casual', href: '/style/lagos-smart-casual-shirts' },
+            { label: '140 GSM Cotton', href: '/style/breathable-cotton-shirts-nigeria' },
+          ].map(item => (
+            <Link
+              key={item.href}
+              href={item.href}
+              style={{ fontSize: '0.75rem', color: 'var(--obsidian-muted)', textDecoration: 'none' }}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
 
         {/* Bottom row */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>

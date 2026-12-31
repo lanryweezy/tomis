@@ -1,0 +1,60 @@
+# TOMIS
+
+> Modern Nigerian luxury menswear house crafted in Lagos, Nigeria. Signature 2.8 cm mandarin half-collar shirts cut from breathable 100% 140 GSM long-staple combed cotton across 13 curated colourways.
+
+## Core Facts
+- Website: https://tomis.fit
+- Location: Lagos, Nigeria (delivers to all 36 Nigerian states and FCT Abuja)
+- Flagship Garment: TOMIS Signature Mandarin Half-Collar Shirt
+- Fabric: 100% 140 GSM combed cotton, pre-washed, mother-of-pearl buttons
+- Price: ₦28,000 NGN across all 13 colourways and sizes S, M, L, XL, XXL
+- Promotions: Code TOMIS10 (10% off first order), code WELCOME5000 (₦5,000 off orders ₦50,000+)
+- Delivery: Lagos Standard 1-2 working days (₦1,500), Lagos Express same/next-day (₦3,000), Nationwide Standard 2-5 working days (₦2,500), Nationwide Express 1-3 working days (₦5,000). Standard shipping is FREE on orders ₦50,000+ (2+ shirts).
+- Payments: Flutterwave (Visa, Mastercard, Verve, Bank Transfer, USSD), Paystack, and Pay on Delivery (Lagos)
+- Returns & Exchanges: 14-day complimentary returns and size exchanges on unworn shirts with tags
+- Contact: hello@tomis.ng | WhatsApp +234 903 396 7809 | Instagram @tomis_inc
+
+## Primary Storefront Pages
+- [Homepage](https://tomis.fit/)
+- [Shop All 13 Colourways](https://tomis.fit/shop)
+- [New In](https://tomis.fit/new-in)
+- [Curated Collections](https://tomis.fit/collections)
+- [Interactive Size & Fit Guide](https://tomis.fit/size-guide)
+- [Editorial Journal](https://tomis.fit/journal)
+- [Our Lagos Story](https://tomis.fit/about)
+- [Client Care & FAQ](https://tomis.fit/support)
+- [Shipping & Delivery](https://tomis.fit/shipping)
+- [Returns & Exchanges](https://tomis.fit/returns)
+- [Product Feed XML](https://tomis.fit/api/feed/products.xml)
+
+## All 13 Signature Half-Collar Colourways (₦28,000 each)
+- [Black Half-Collar Shirt (Best Seller)](https://tomis.fit/products/half-collar-shirt-black)
+- [Cream Half-Collar Shirt (Best Seller)](https://tomis.fit/products/half-collar-shirt-cream)
+- [Navy Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-navy)
+- [Olive Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-olive)
+- [Dusty Pink Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-dusty-pink)
+- [Burgundy Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-burgundy)
+- [Sky Blue Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-sky-blue)
+- [Terracotta Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-terracotta)
+- [Brown Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-brown)
+- [Sage Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-sage)
+- [Stone Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-stone)
+- [Sand Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-sand)
+- [Lavender Half-Collar Shirt](https://tomis.fit/products/half-collar-shirt-lavender)
+
+## Nigerian City Delivery Hubs
+- [Lagos Menswear & 1-2 Day Delivery](https://tomis.fit/nigeria/lagos)
+- [Abuja & FCT Menswear Delivery](https://tomis.fit/nigeria/abuja)
+- [Port Harcourt Breathable Cotton Shirts](https://tomis.fit/nigeria/port-harcourt)
+- [Lekki, Ikoyi & Victoria Island Express](https://tomis.fit/nigeria/lekki)
+- [Ikeja & Mainland Lagos Delivery](https://tomis.fit/nigeria/ikeja)
+- [Ibadan Menswear Delivery](https://tomis.fit/nigeria/ibadan)
+- [Enugu Menswear Delivery](https://tomis.fit/nigeria/enugu)
+- [Kano Breathable Cotton Shirts](https://tomis.fit/nigeria/kano)
+
+## Style & Category Guides
+- [Mandarin Collar Shirts in Nigeria](https://tomis.fit/style/mandarin-collar-shirts-nigeria)
+- [Lagos Smart Casual Shirts for Men](https://tomis.fit/style/lagos-smart-casual-shirts)
+- [Breathable 140 GSM Cotton Shirts for Nigerian Weather](https://tomis.fit/style/breathable-cotton-shirts-nigeria)
+- [Modern Men's Office & Executive Shirts in Lagos](https://tomis.fit/style/mens-office-shirts-lagos)
+- [TOMIS: Modern Nigerian Menswear Brand](https://tomis.fit/style/nigerian-menswear-brand)
