@@ -1,19 +1,13 @@
-'use client';
-import dynamic from 'next/dynamic';
-import { Skeleton } from '@astryxdesign/core/Skeleton';
-import { useScrollReveal } from '@/hooks/useScrollReveal';
 import Hero from '@/components/home/Hero';
 import FeaturedProducts from '@/components/home/FeaturedProducts';
 import MarqueeStrip from '@/components/home/MarqueeStrip';
-
-const EditorialHero = dynamic(() => import('@/components/home/EditorialHero'), { loading: () => <Skeleton height="80vh" radius="none" /> });
-const ColourGrid = dynamic(() => import('@/components/home/ColourGrid'), { loading: () => <Skeleton height={400} radius="none" /> });
-const BentoGrid = dynamic(() => import('@/components/home/BentoGrid'), { loading: () => <Skeleton height={600} radius="none" /> });
-const Philosophy = dynamic(() => import('@/components/home/Philosophy'), { loading: () => <Skeleton height={300} radius="none" /> });
-const CTA = dynamic(() => import('@/components/home/CTA'), { loading: () => <Skeleton height={300} radius="none" /> });
+import EditorialHero from '@/components/home/EditorialHero';
+import ColourGrid from '@/components/home/ColourGrid';
+import BentoGrid from '@/components/home/BentoGrid';
+import Philosophy from '@/components/home/Philosophy';
+import CTA from '@/components/home/CTA';
 
 export default function HomePage() {
-  useScrollReveal();
   return (
     <>
       <Hero />

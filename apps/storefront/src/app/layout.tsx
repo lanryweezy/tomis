@@ -2,14 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import TomisNav from '@/components/TomisNav';
 import TomisFooter from '@/components/TomisFooter';
-import CartDrawer from '@/components/CartDrawer';
-import SearchModal from '@/components/SearchModal';
-import BackToTop from '@/components/BackToTop';
 import PageTransition from '@/components/PageTransition';
+import DeferredOverlays from '@/components/DeferredOverlays';
 import { ToastProvider } from '@/components/ui/Toast';
-import WhatsAppChat from '@/components/WhatsAppChat';
-import NewsletterPopup from '@/components/NewsletterPopup';
-import MarketingPixels from '@/components/MarketingPixels';
 import { MotionProvider } from '@/components/MotionProvider';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { CartProvider } from '@/hooks/useCart';
@@ -164,10 +159,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -189,12 +180,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </ErrorBoundary>
               </PageTransition>
               <TomisFooter />
-              <CartDrawer />
-              <SearchModal />
-              <BackToTop />
-              <WhatsAppChat />
-              <NewsletterPopup />
-              <MarketingPixels />
+              <DeferredOverlays />
             </ToastProvider>
           </CartProvider>
         </MotionProvider>

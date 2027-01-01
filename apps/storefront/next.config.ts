@@ -12,9 +12,16 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  compress: true,
   reactStrictMode: true,
+  experimental: {
+    optimizePackageImports: ['framer-motion', '@astryxdesign/core', '@supabase/supabase-js'],
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 31536000,
+    deviceSizes: [390, 640, 828, 1080, 1280, 1600],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: [
       { protocol: 'https', hostname: 'images.openai.com' },
     ],
@@ -27,6 +34,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/images/(.*)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/(og-image.jpg|icon-192.png|icon-512.png)',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
